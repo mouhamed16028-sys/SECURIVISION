@@ -10,28 +10,22 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
-import os
 from pathlib import Path
-from datetime import timedelta
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-
-# Detect deployment environment
-DEPLOYMENT = os.environ.get('DEPLOYMENT', 'development')
-IS_PRODUCTION = DEPLOYMENT == 'production' or os.environ.get('RAILWAY_ENVIRONMENT', False)
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-jr857nily%$e9($qme8%w@33)r5bq_d%l4t_zz*7=_bjloi+mp')
+SECRET_KEY = 'django-insecure-jr857nily%$e9($qme8%w@33)r5bq_d%l4t_zz*7=_bjloi+mp'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = not IS_PRODUCTION
+DEBUG = True
 
-ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '').split(',') if IS_PRODUCTION else ['localhost', '127.0.0.1']
+ALLOWED_HOSTS = []
 
 
 # Application definition
@@ -46,7 +40,6 @@ INSTALLED_APPS = [
     'rest_framework',
     'django_filters',  # ⬅️ AJOUTE CETTE LIGNE
     'corsheaders',
-    'drf_yasg',  # ⬅️ Documentation Swagger/OpenAPI
     'api',
 ]
 MIDDLEWARE = [
@@ -140,10 +133,6 @@ CORS_ALLOWED_ORIGINS = [
 
 # Configuration REST Framework
 REST_FRAMEWORK = {
-    'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
-        'rest_framework.authentication.SessionAuthentication',
-    ),
     'DEFAULT_FILTER_BACKENDS': [
         'django_filters.rest_framework.DjangoFilterBackend',
         'rest_framework.filters.SearchFilter',
@@ -151,14 +140,6 @@ REST_FRAMEWORK = {
     ],
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 20
-}
-
-# Configuration JWT
-SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=60),
-    'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
-    'ROTATE_REFRESH_TOKENS': True,
-    'AUTH_HEADER_TYPES': ('Bearer',),
 }
 
 # Configuration du Logging
@@ -186,7 +167,3 @@ LOGGING = {
         },
     },
 }
-
-# Load production settings if deployed
-if IS_PRODUCTION:
-    from .production import *
