@@ -51,6 +51,9 @@ urlpatterns = [
     # Admin Django
     path('admin/', admin.site.urls),
     
+    # Dashboard
+    path('dashboard/', include('dashboard.urls')),
+    
     # API
     path('api/', include('api.urls')),
 ]

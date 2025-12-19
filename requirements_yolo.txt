@@ -1,0 +1,38 @@
+# Dépendances pour YOLO et Chatbot SECURIVISION
+
+# YOLO - Détection d'objets
+ultralytics>=8.0.0
+
+# Traitement d'images
+Pillow>=10.0.0
+numpy>=1.24.0
+
+# Django REST Framework (déjà installé normalement)
+# djangorestframework
+# django-filter
+# drf-yasg
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

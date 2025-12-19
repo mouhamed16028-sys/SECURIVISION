@@ -1,0 +1,1830 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SECURIVISION - Dashboard Premium</title>
+    <!-- Appliquer le thème IMMÉDIATEMENT avant le rendu pour éviter les flashs -->
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('theme') || 'dark';
+            const html = document.documentElement;
+            const body = document.body;
+            
+            // Appliquer le thème avant que le CSS ne soit chargé
+            html.setAttribute('data-theme', savedTheme);
+            if (body) {
+                body.classList.remove('dark-mode', 'light-mode');
+                body.classList.add(savedTheme + '-mode');
+            } else {
+                // Si body n'existe pas encore, utiliser un style inline temporaire
+                const style = document.createElement('style');
+                style.id = 'theme-preload';
+                style.textContent = `
+                    body { 
+                        background: ${savedTheme === 'dark' ? '#0a0a0a' : '#f8f8fa'};
+                        color: ${savedTheme === 'dark' ? '#ffffff' : '#1d1d1f'};
+                    }
+                `;
+                document.head.appendChild(style);
+            }
+        })();
+    </script>
+    <style>
+        /* === CSS VARIABLES === */
+        :root {
+            --primary: #00cc6a;
+            --primary-hover: #00ff88;
+            --accent: #6366f1;
+        }
+        
+        /* === DARK MODE (par défaut) === */
+        body.dark-mode,
+        body:not(.light-mode) {
+            --bg-primary: #0a0a0a;
+            --bg-secondary: rgba(26, 26, 26, 0.8);
+            --bg-tertiary: rgba(255, 255, 255, 0.05);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --text-primary: #ffffff;
+            --text-secondary: #888888;
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.2);
+            --shadow-md: 0 8px 32px rgba(0, 0, 0, 0.3);
+            --shadow-lg: 0 16px 64px rgba(0, 0, 0, 0.5);
+            --shadow-glow: 0 0 20px rgba(0, 204, 106, 0.3);
+        }
+        
+        /* === LIGHT MODE (gray mode - doux pour les yeux) === */
+        body.light-mode {
+            --bg-primary: #f8f8fa;
+            --bg-secondary: rgba(255, 255, 255, 0.95);
+            --bg-tertiary: rgba(255, 255, 255, 0.85);
+            --border-color: rgba(0, 0, 0, 0.06);
+            --text-primary: #1d1d1f;
+            --text-secondary: #6e6e73;
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
+            --shadow-md: 0 8px 32px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 16px 64px rgba(0, 0, 0, 0.08);
+            --shadow-glow: 0 0 20px rgba(0, 204, 106, 0.15);
+        }
+
+        /* === RESET === */
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+        }
+        
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+            /* Transition fluide pour le changement de thème */
+            transition: background-color 0.2s ease, color 0.2s ease, background-image 0.2s ease;
+            /* Prévenir les flashs lors du changement de page */
+            will-change: background-color, color;
+        }
+        
+        /* Appliquer la transition à tous les éléments qui changent avec le thème */
+        * {
+            transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        
+        /* Exclure les éléments qui ne doivent pas avoir de transition */
+        img, svg, video, canvas, iframe {
+            transition: none;
+        }
+        
+        /* Background gradients selon le thème */
+        body.dark-mode,
+        body:not(.light-mode) {
+            background-image: 
+                radial-gradient(circle at 20% 50%, rgba(99, 102, 241, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(0, 204, 106, 0.1) 0%, transparent 50%);
+        }
+        
+        body.light-mode {
+            background-image: 
+                radial-gradient(circle at 20% 50%, rgba(99, 102, 241, 0.04) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(0, 204, 106, 0.04) 0%, transparent 50%);
+            background-color: var(--bg-primary);
+        }
+
+        /* === THEME TOGGLE BUTTON === */
+        /* Le bouton flottant est désactivé - il est maintenant dans parametres.html */
+
+        /* === SIDEBAR PREMIUM === */
+        .sidebar {
+            width: 280px;
+            background: var(--bg-secondary);
+            backdrop-filter: blur(20px);
+            padding: 30px 20px;
+            border-right: 1px solid var(--border-color);
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 100;
+            transition: background 0.2s ease, border-color 0.2s ease, backdrop-filter 0.2s ease;
+        }
+        
+        body.dark-mode .sidebar,
+        body:not(.light-mode) .sidebar {
+            background: linear-gradient(180deg, 
+                rgba(99, 102, 241, 0.1) 0%,
+                rgba(0, 204, 106, 0.05) 100%);
+        }
+        
+        body.light-mode .sidebar {
+            background: linear-gradient(180deg, 
+                rgba(255, 255, 255, 0.99) 0%,
+                rgba(252, 252, 254, 0.99) 100%);
+            border-right: 1px solid var(--border-color);
+        }
+
+        .logo {
+            font-size: 28px;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 50px;
+            text-align: center;
+            letter-spacing: 1px;
+            text-shadow: 0 0 30px rgba(0, 204, 106, 0.5);
+            animation: glow 3s ease-in-out infinite alternate;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+        
+        .logo-icon {
+            color: var(--primary);
+            filter: drop-shadow(0 0 10px rgba(0, 204, 106, 0.5));
+            flex-shrink: 0;
+        }
+        
+        .logo span {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        @keyframes glow {
+            0% { filter: drop-shadow(0 0 5px var(--primary)); }
+            100% { filter: drop-shadow(0 0 15px var(--primary)); }
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 14px 18px;
+            margin: 6px 0;
+            border-radius: 12px;
+            cursor: pointer;
+            text-decoration: none;
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 15px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(180deg, var(--primary), var(--accent));
+            transform: scaleY(0);
+            transition: transform 0.3s ease;
+        }
+
+        .nav-item:hover {
+            background: rgba(0, 204, 106, 0.1);
+            color: var(--primary);
+            transform: translateX(5px);
+        }
+        
+        body.light-mode .nav-item:hover {
+            background: rgba(0, 204, 106, 0.08);
+        }
+
+        .nav-item:hover::before {
+            transform: scaleY(1);
+        }
+        
+        /* === LIGHT MODE SPECIFIC STYLES === */
+        body.light-mode .card,
+        body.light-mode .enhanced-stat-card,
+        body.light-mode .camera-preview-widget,
+        body.light-mode .activity-overview {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+        }
+        
+        body.light-mode .card:hover,
+        body.light-mode .enhanced-stat-card:hover {
+            box-shadow: var(--shadow-md);
+        }
+        
+        body.light-mode .btn-primary,
+        body.light-mode .widget-btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+        }
+        
+        body.light-mode .btn-secondary,
+        body.light-mode .widget-btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+        
+        body.light-mode input,
+        body.light-mode select,
+        body.light-mode textarea {
+            background: rgba(255, 255, 255, 0.95);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+        
+        body.light-mode input:focus,
+        body.light-mode select:focus,
+        body.light-mode textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(0, 204, 106, 0.1);
+        }
+        
+        body.light-mode .sidebar {
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.04);
+        }
+        
+        /* Transitions pour tous les éléments */
+        .card,
+        .enhanced-stat-card,
+        .camera-preview-widget,
+        .activity-overview,
+        .sidebar,
+        .nav-item {
+            transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+        }
+
+        .nav-item.active {
+            background: linear-gradient(135deg, 
+                rgba(0, 204, 106, 0.2), 
+                rgba(99, 102, 241, 0.1));
+            color: var(--primary);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .nav-item.active::before {
+            transform: scaleY(1);
+        }
+        
+        .nav-icon {
+            flex-shrink: 0;
+            margin-right: 14px;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-item:hover .nav-icon {
+            transform: scale(1.1);
+        }
+        
+        .search-icon {
+            display: flex;
+            align-items: center;
+        }
+        
+        .notif-icon {
+            display: flex;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        
+        .dropdown-item svg {
+            flex-shrink: 0;
+            margin-right: 12px;
+        }
+
+        /* === MAIN CONTENT === */
+        .main-content {
+            flex: 1;
+            margin-left: 280px;
+            padding: 40px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+            padding: 25px;
+            background: var(--bg-secondary);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-md);
+            position: relative;
+            z-index: 100;
+        }
+
+        .page-title {
+            font-size: 32px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--text-primary), var(--text-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .search-container {
+            position: relative;
+        }
+
+        .search-box {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            padding: 12px 45px 12px 18px;
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 14px;
+            width: 300px;
+            transition: all 0.3s ease;
+        }
+        
+        body.light-mode .search-box {
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid var(--border-color);
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(0, 204, 106, 0.1);
+            width: 350px;
+        }
+        
+        body.light-mode .search-box:focus {
+            box-shadow: 0 0 0 3px rgba(0, 204, 106, 0.08);
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+        }
+
+        .notif-badge {
+            position: relative;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        body.light-mode .notif-badge {
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid var(--border-color);
+        }
+
+        .notif-badge:hover {
+            background: rgba(0, 204, 106, 0.1);
+            border-color: var(--primary);
+        }
+
+        .badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #ef4444;
+            color: white;
+            font-size: 11px;
+            padding: 4px 8px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+
+        .user-menu {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px 18px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid var(--border-color);
+        }
+        
+        body.light-mode .user-menu {
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid var(--border-color);
+        }
+
+        .user-menu:hover {
+            background: rgba(0, 204, 106, 0.1);
+            border-color: var(--primary);
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+        }
+
+        /* === STATS CARDS PREMIUM === */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: var(--bg-secondary);
+            backdrop-filter: blur(10px);
+            padding: 28px;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-md);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            transform: scaleX(0);
+            transition: transform 0.4s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: var(--shadow-lg), var(--shadow-glow);
+            border-color: var(--primary);
+        }
+
+        .stat-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .stat-icon {
+            font-size: 32px;
+            padding: 12px;
+            border-radius: 12px;
+            background: rgba(0, 204, 106, 0.1);
+        }
+
+        .stat-number {
+            font-size: 42px;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+            animation: countUp 1s ease-out;
+        }
+
+        @keyframes countUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .stat-trend {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 13px;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .progress-bar {
+            margin-top: 16px;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            border-radius: 10px;
+            transition: width 1s ease-out;
+            box-shadow: 0 0 10px var(--primary);
+        }
+
+        /* === CONTENT CARDS === */
+        .content-card {
+            background: var(--bg-secondary);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-md);
+            margin-bottom: 24px;
+            animation: slideUp 0.5s ease;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* === RESPONSIVE === */
+        @media (max-width: 1200px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 20px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .search-box {
+                width: 200px;
+            }
+
+            .header {
+                flex-direction: column;
+                gap: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- SIDEBAR -->
+    <nav class="sidebar">
+        <div class="logo" style="display: flex; align-items: center; gap: 12px;">
+            <svg class="logo-icon" width="42" height="42" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink: 0;">
+                <!-- Corps principal de la caméra (forme arrondie moderne) -->
+                <rect x="20" y="25" width="80" height="45" rx="6" fill="currentColor" stroke="currentColor" stroke-width="2.5"/>
+                <!-- Détail supérieur du corps avec effet de profondeur -->
+                <rect x="25" y="28" width="70" height="4" rx="2" fill="rgba(255,255,255,0.2)"/>
+                <!-- Lentille principale avec cercles concentriques et reflet -->
+                <circle cx="60" cy="47" r="18" fill="none" stroke="currentColor" stroke-width="3"/>
+                <circle cx="60" cy="47" r="14" fill="none" stroke="currentColor" stroke-width="2"/>
+                <circle cx="60" cy="47" r="10" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                <circle cx="60" cy="47" r="6" fill="currentColor"/>
+                <!-- Reflet brillant sur la lentille (haut-droite) - effet de verre -->
+                <ellipse cx="66" cy="41" rx="4" ry="5" fill="rgba(255,255,255,0.5)"/>
+                <ellipse cx="64" cy="43" rx="2" ry="3" fill="rgba(255,255,255,0.7)"/>
+                <!-- Support mural (bras vertical avec articulation) -->
+                <rect x="55" y="70" width="10" height="15" fill="currentColor"/>
+                <!-- Articulation du support (joint rotatif) -->
+                <circle cx="60" cy="70" r="5" fill="currentColor" stroke="currentColor" stroke-width="1"/>
+                <circle cx="60" cy="70" r="3" fill="rgba(255,255,255,0.15)"/>
+                <!-- Base de fixation murale (plus large et détaillée) -->
+                <rect x="25" y="85" width="70" height="10" rx="3" fill="currentColor"/>
+                <rect x="28" y="87" width="64" height="6" rx="1" fill="rgba(255,255,255,0.12)"/>
+                <!-- Vis de fixation (plus détaillées avec croix) -->
+                <circle cx="35" cy="90" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/>
+                <line x1="35" y1="86.5" x2="35" y2="93.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <line x1="31.5" y1="90" x2="38.5" y2="90" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <circle cx="85" cy="90" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/>
+                <line x1="85" y1="86.5" x2="85" y2="93.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <line x1="81.5" y1="90" x2="88.5" y2="90" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <!-- Détails supplémentaires sur le corps (lignes de séparation) -->
+                <rect x="30" y="35" width="60" height="2" rx="1" fill="rgba(255,255,255,0.25)"/>
+                <rect x="30" y="60" width="60" height="2" rx="1" fill="rgba(255,255,255,0.2)"/>
+                <!-- Indicateur LED (optionnel) -->
+                <circle cx="75" cy="32" r="2" fill="rgba(0, 204, 106, 0.8)"/>
+            </svg>
+            <span style="font-weight: 700; font-size: 18px; letter-spacing: 0.5px;">SECURIVISION</span>
+        </div>
+        
+        <a href="{% url 'dashboard-home' %}" class="nav-item {% if request.resolver_match.url_name == 'dashboard-home' %}active{% endif %}">
+            <svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" stroke="currentColor" stroke-width="2" fill="none"/>
+            </svg>
+            Tableau de bord
+        </a>
+        <a href="{% url 'dashboard-cameras' %}" class="nav-item {% if request.resolver_match.url_name == 'dashboard-cameras' %}active{% endif %}">
+            <svg class="nav-icon" width="20" height="20" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Corps principal de la caméra -->
+                <rect x="20" y="25" width="80" height="45" rx="6" fill="none" stroke="currentColor" stroke-width="3"/>
+                <!-- Détail supérieur -->
+                <rect x="25" y="28" width="70" height="3" rx="1.5" fill="rgba(255,255,255,0.2)"/>
+                <!-- Lentille principale -->
+                <circle cx="60" cy="47" r="18" fill="none" stroke="currentColor" stroke-width="3"/>
+                <circle cx="60" cy="47" r="14" fill="none" stroke="currentColor" stroke-width="2"/>
+                <circle cx="60" cy="47" r="10" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                <circle cx="60" cy="47" r="6" fill="currentColor"/>
+                <!-- Reflet sur la lentille -->
+                <ellipse cx="66" cy="41" rx="3" ry="4" fill="rgba(255,255,255,0.4)"/>
+                <!-- Support mural -->
+                <rect x="55" y="70" width="10" height="15" fill="currentColor"/>
+                <circle cx="60" cy="70" r="5" fill="currentColor"/>
+                <!-- Base de fixation -->
+                <rect x="25" y="85" width="70" height="10" rx="3" fill="currentColor"/>
+                <!-- Vis de fixation -->
+                <circle cx="35" cy="90" r="3" fill="none" stroke="currentColor" stroke-width="2"/>
+                <line x1="35" y1="87" x2="35" y2="93" stroke="currentColor" stroke-width="1.5"/>
+                <line x1="32" y1="90" x2="38" y2="90" stroke="currentColor" stroke-width="1.5"/>
+                <circle cx="85" cy="90" r="3" fill="none" stroke="currentColor" stroke-width="2"/>
+                <line x1="85" y1="87" x2="85" y2="93" stroke="currentColor" stroke-width="1.5"/>
+                <line x1="82" y1="90" x2="88" y2="90" stroke="currentColor" stroke-width="1.5"/>
+            </svg>
+            Surveillance caméras
+        </a>
+        <a href="{% url 'dashboard-incidents' %}" class="nav-item {% if request.resolver_match.url_name == 'dashboard-incidents' %}active{% endif %}">
+            <svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2L2 7V12C2 17 7 21 12 22C17 21 22 17 22 12V7L12 2Z" stroke="currentColor" stroke-width="2" fill="none"/>
+                <path d="M12 8V12M12 16H12.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            Alertes & incidents
+        </a>
+        <a href="{% url 'dashboard-analytics' %}" class="nav-item {% if request.resolver_match.url_name == 'dashboard-analytics' %}active{% endif %}">
+            <svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M3 3V21H21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <path d="M7 16L12 11L16 15L21 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Rapports analytiques
+        </a>
+        <a href="{% url 'dashboard-parametres' %}" class="nav-item {% if request.resolver_match.url_name == 'dashboard-parametres' %}active{% endif %}">
+            <svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" fill="none"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" stroke="currentColor" stroke-width="2" fill="none"/>
+            </svg>
+            Configuration système
+        </a>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+        <header class="header">
+            <h1 class="page-title">{% block page_title %}{{ page_title|default:'Tableau de Bord' }}{% endblock %}</h1>
+            <div class="header-actions">
+                <!-- RECHERCHE -->
+                <div class="search-container">
+                    <input type="text" id="global-search" class="search-box" placeholder="Rechercher caméras, incidents..." />
+                    <span class="search-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2" fill="none"/>
+                            <path d="m21 21-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                    </span>
+                    <div id="search-results" class="search-results"></div>
+                </div>
+                
+                <!-- NOTIFICATIONS -->
+                <div class="notif-badge" id="notif-bell">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" stroke="currentColor" stroke-width="2" fill="none"/>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
+                    </svg>
+                    <span class="badge" id="notif-count">3</span>
+                    <div id="notif-dropdown" class="notif-dropdown">
+                        <div class="notif-header">
+                            <h4>Notifications</h4>
+                            <button id="mark-all-read">Tout marquer lu</button>
+                        </div>
+                        <div id="notif-list" class="notif-list">
+                            <div class="notif-item">
+                                <span class="notif-icon">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M12 2L2 7V12C2 17 7 21 12 22C17 21 22 17 22 12V7L12 2Z" stroke="currentColor" stroke-width="2" fill="none"/>
+                                        <path d="M12 8V12M12 16H12.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                    </svg>
+                                </span>
+                                <div>
+                                    <div class="notif-title">Nouvel incident détecté</div>
+                                    <div class="notif-time">Il y a 2 min</div>
+                                </div>
+                            </div>
+                            <div class="notif-item">
+                                <span class="notif-icon">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M12 9V13M12 17H12.01M21 12C21 16.97 16.97 21 12 21C7.03 21 3 16.97 3 12C3 7.03 7.03 3 12 3C16.97 3 21 7.03 21 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                    </svg>
+                                </span>
+                                <div>
+                                    <div class="notif-title">Caméra hors ligne</div>
+                                    <div class="notif-time">Il y a 15 min</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- ADMIN MENU -->
+                <div class="user-menu" id="admin-profile">
+                    <div class="avatar">AD</div>
+                    <div>
+                        <div style="font-weight: 600;">Administrateur</div>
+                        <div style="font-size: 12px; color: var(--text-secondary);">En ligne</div>
+                    </div>
+                    <div id="admin-menu" class="admin-dropdown">
+                        <div class="dropdown-item">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M20 21V19C20 17.9 19.1 17 18 17H6C4.9 17 4 17.9 4 19V21M16 7C16 9.2 14.2 11 12 11C9.8 11 8 9.2 8 7C8 4.8 9.8 3 12 3C14.2 3 16 4.8 16 7Z" stroke="currentColor" stroke-width="2" fill="none"/>
+                            </svg>
+                            Mon Profil
+                        </div>
+                        <div class="dropdown-item">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" fill="none"/>
+                                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" stroke="currentColor" stroke-width="2" fill="none"/>
+                            </svg>
+                            Paramètres
+                        </div>
+                        <div class="dropdown-item">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M3 3V21H21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                <path d="M7 16L12 11L16 15L21 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            Analytics
+                        </div>
+                        <div class="dropdown-divider"></div>
+                        <div class="dropdown-item">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M9 21H5C4.47 21 3.96 20.79 3.59 20.41C3.21 20.04 3 19.53 3 19V5C3 4.47 3.21 3.96 3.59 3.59C3.96 3.21 4.47 3 5 3H9M16 17L21 12M21 12L16 7M21 12H9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                    Déconnexion
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- CONTENU SPÉCIFIQUE -->
+        {% block content %}
+        <!-- Ici le contenu de chaque page -->
+        {% endblock %}
+    </main>
+
+<script>
+// === 🔍 BARRE DE RECHERCHE ===
+function setupSearch() {
+    const searchInput = document.getElementById('global-search');
+    const resultsDiv = document.getElementById('search-results');
+    
+    if (!searchInput || !resultsDiv) return;
+    
+    let timeout;
+    
+    searchInput.addEventListener('input', function(e) {
+        clearTimeout(timeout);
+        const query = e.target.value.trim();
+        
+        if (query.length === 0) {
+            resultsDiv.innerHTML = '';
+            resultsDiv.classList.remove('active');
+            return;
+        }
+        
+        if (query.length < 2) {
+            resultsDiv.innerHTML = '<div class="search-hint">Tapez au moins 2 caractères...</div>';
+            resultsDiv.classList.add('active');
+            return;
+        }
+        
+        // Debounce
+        timeout = setTimeout(() => {
+            performSearch(query);
+        }, 300);
+    });
+    
+    // Fermer au clic dehors
+    document.addEventListener('click', function(e) {
+        if (!searchInput.contains(e.target) && !resultsDiv.contains(e.target)) {
+            resultsDiv.classList.remove('active');
+        }
+    });
+    
+    function performSearch(query) {
+        resultsDiv.innerHTML = '<div class="search-loading">Recherche...</div>';
+        resultsDiv.classList.add('active');
+        
+        // Simuler recherche (remplacer par vrai API)
+        setTimeout(() => {
+            const results = [
+                { type: 'Camera', name: 'Caméra Principal', url: '/dashboard/cameras/' },
+                { type: 'Incident', name: 'Incident Zone A', url: '/dashboard/incidents/' },
+                { type: 'Camera', name: 'Parking Sous-sol', url: '/dashboard/cameras/' },
+            ];
+            
+            if (results.length === 0) {
+                resultsDiv.innerHTML = '<div class="search-no-results">Aucun résultat trouvé</div>';
+            } else {
+                resultsDiv.innerHTML = results.map(r => 
+                    `<div class="search-result-item" onclick="window.location.href='${r.url}'">
+                        <span class="result-icon">📹</span>
+                        <div>
+                            <div class="result-name">${r.name}</div>
+                            <div class="result-type">${r.type}</div>
+                        </div>
+                    </div>`
+                ).join('');
+            }
+        }, 300);
+    }
+}
+
+// === 🔔 NOTIFICATIONS ===
+function setupNotifications() {
+    const bell = document.getElementById('notif-bell');
+    const dropdown = document.getElementById('notif-dropdown');
+    const markAllRead = document.getElementById('mark-all-read');
+    
+    if (!bell || !dropdown) return;
+    
+    bell.addEventListener('click', function(e) {
+        e.stopPropagation();
+        dropdown.classList.toggle('active');
+        
+        // Charger notifications
+        loadNotifications();
+    });
+    
+    if (markAllRead) {
+        markAllRead.addEventListener('click', function(e) {
+            e.stopPropagation();
+            markAllNotificationsRead();
+        });
+    }
+    
+    // Fermer au clic dehors
+    document.addEventListener('click', function(e) {
+        if (!bell.contains(e.target) && !dropdown.contains(e.target)) {
+            dropdown.classList.remove('active');
+        }
+    });
+    
+    function loadNotifications() {
+        // Simuler chargement depuis API
+        fetch('/api/alerts/')
+            .then(response => response.json())
+            .then(data => {
+                updateNotifications(data);
+            })
+            .catch(err => {
+                console.error('Erreur chargement notifications:', err);
+                // Garder les données par défaut
+            });
+    }
+    
+    function updateNotifications(data) {
+        const notifList = document.getElementById('notif-list');
+        if (!notifList) return;
+        
+        if (data.length === 0) {
+            notifList.innerHTML = '<div class="notif-empty">Aucune notification</div>';
+        } else {
+            notifList.innerHTML = data.map(notif => `
+                <div class="notif-item">
+                    <span class="notif-icon">${getNotifIcon(notif.alert_level)}</span>
+                    <div>
+                        <div class="notif-title">${notif.message}</div>
+                        <div class="notif-time">${formatTime(notif.created_at)}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+    }
+    
+    function getNotifIcon(level) {
+        const icons = {
+            'critical': '🚨',
+            'high': '⚠️',
+            'medium': 'ℹ️',
+            'low': '💡'
+        };
+        return icons[level] || 'ℹ️';
+    }
+    
+    function formatTime(date) {
+        // Simpler formatter
+        return 'Il y a quelques minutes';
+    }
+    
+    function markAllNotificationsRead() {
+        // Appel API pour marquer tout lu
+        console.log('Marquer toutes notifications comme lues');
+        
+        // Mettre à jour badge
+        const badge = document.getElementById('notif-count');
+        if (badge) {
+            badge.textContent = '0';
+            badge.style.display = 'none';
+        }
+    }
+}
+
+// === 👤 ADMIN DROPDOWN ===
+function setupAdminDropdown() {
+    const profile = document.getElementById('admin-profile');
+    const menu = document.getElementById('admin-menu');
+    
+    if (!profile || !menu) return;
+    
+    profile.addEventListener('click', function(e) {
+        e.stopPropagation();
+        menu.classList.toggle('active');
+    });
+    
+    // Fermer au clic ailleurs
+    document.addEventListener('click', function(e) {
+        if (!profile.contains(e.target) && !menu.contains(e.target)) {
+            menu.classList.remove('active');
+        }
+    });
+    
+    // Gestion des actions du menu
+    const menuItems = menu.querySelectorAll('.dropdown-item');
+    menuItems.forEach(item => {
+        item.addEventListener('click', function() {
+            const text = item.textContent.trim();
+            
+            if (text.includes('Profil')) {
+                console.log('Voir profil');
+            } else if (text.includes('Paramètres')) {
+                window.location.href = '/dashboard/parametres/';
+            } else if (text.includes('Analytics')) {
+                window.location.href = '/dashboard/analytics/';
+            } else if (text.includes('Déconnexion')) {
+                logout();
+            }
+            
+            menu.classList.remove('active');
+        });
+    });
+    
+    function logout() {
+        if (confirm('Êtes-vous sûr de vouloir vous déconnecter?')) {
+            // Ici ajouter la logique de logout
+            window.location.href = '/admin/logout/';
+        }
+    }
+}
+
+// === INITIALISATION ===
+document.addEventListener('DOMContentLoaded', function() {
+    setupSearch();
+    setupNotifications();
+    setupAdminDropdown();
+    
+    console.log('✅ Composants interactifs initialisés');
+});
+</script>
+
+<style>
+/* === RECHERCHE DROPDOWN === */
+.search-results {
+    display: none;
+    position: absolute;
+    top: calc(100% + 5px);
+    left: 0;
+    right: 0;
+    background: var(--bg-secondary);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: var(--shadow-lg);
+    max-height: 400px;
+    overflow-y: auto;
+    z-index: 1000;
+}
+
+.search-results.active {
+    display: block;
+}
+
+.search-loading, .search-hint, .search-no-results {
+    padding: 20px;
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+.search-result-item {
+    padding: 15px 20px;
+    display: flex;
+    gap: 12px;
+    cursor: pointer;
+    transition: background 0.2s;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.search-result-item:hover {
+    background: rgba(0, 204, 106, 0.1);
+}
+
+.search-result-item:last-child {
+    border-bottom: none;
+}
+
+.result-icon {
+    font-size: 24px;
+}
+
+.result-name {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.result-type {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+/* === NOTIFICATIONS DROPDOWN === */
+.notif-dropdown {
+    display: none;
+    position: absolute;
+    top: calc(100% + 15px);
+    right: 0;
+    width: 380px;
+    max-height: calc(100vh - 150px);
+    background: var(--bg-secondary);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    box-shadow: var(--shadow-lg);
+    z-index: 9999;
+    animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.notif-dropdown.active {
+    display: block;
+}
+
+.notif-header {
+    padding: 20px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.notif-header h4 {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 16px;
+}
+
+.notif-header button {
+    background: none;
+    border: none;
+    color: var(--primary);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.notif-list {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.notif-item {
+    padding: 15px 20px;
+    display: flex;
+    gap: 12px;
+    transition: background 0.2s;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.notif-item:hover {
+    background: rgba(0, 204, 106, 0.1);
+}
+
+.notif-icon {
+    font-size: 20px;
+}
+
+.notif-title {
+    font-weight: 600;
+    color: var(--text-primary);
+    font-size: 14px;
+    margin-bottom: 4px;
+}
+
+.notif-time {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.notif-empty {
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+/* === ADMIN DROPDOWN === */
+.admin-dropdown {
+    display: none;
+    position: absolute;
+    top: calc(100% + 15px);
+    right: 0;
+    width: 240px;
+    background: var(--bg-secondary);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: var(--shadow-lg);
+    z-index: 9999;
+    animation: slideDown 0.3s ease;
+}
+
+.admin-dropdown.active {
+    display: block;
+}
+
+.dropdown-item {
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    transition: background 0.2s;
+    color: var(--text-primary);
+    font-size: 14px;
+}
+
+.dropdown-item:hover {
+    background: rgba(0, 204, 106, 0.1);
+}
+
+.dropdown-item span:first-child {
+    font-size: 18px;
+}
+
+.dropdown-divider {
+    height: 1px;
+    background: var(--border-color);
+    margin: 5px 0;
+}
+
+.user-menu {
+    position: relative;
+}
+
+.notif-badge {
+    position: relative;
+}
+
+/* === 🤖 CHATBOT IA PLACEHOLDER === */
+.chatbot-wrapper {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    z-index: 1000;
+}
+
+.chatbot-toggle {
+    position: relative;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    border: none;
+    border-radius: 50%;
+    width: 64px;
+    height: 64px;
+    cursor: pointer;
+    box-shadow: 0 8px 25px rgba(0, 204, 106, 0.4);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+}
+
+.chatbot-toggle:hover {
+    transform: scale(1.15);
+    box-shadow: 0 12px 35px rgba(0, 204, 106, 0.6);
+}
+
+.chatbot-pulse {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: var(--primary);
+    opacity: 0.3;
+    animation: pulse-ring 2s infinite;
+}
+
+@keyframes pulse-ring {
+    0% {
+        transform: scale(1);
+        opacity: 0.7;
+    }
+    100% {
+        transform: scale(1.5);
+        opacity: 0;
+    }
+}
+
+.chatbot-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background: #ef4444;
+    color: white;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 12px;
+    min-width: 20px;
+    text-align: center;
+}
+
+.chatbot-modal {
+    position: absolute;
+    bottom: 80px;
+    right: 0;
+    width: 400px;
+    height: 550px;
+    background: var(--bg-secondary);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    box-shadow: var(--shadow-lg);
+    display: none;
+    flex-direction: column;
+    animation: slideUp 0.3s ease;
+}
+
+.chatbot-modal.active {
+    display: flex;
+}
+
+.chatbot-header {
+    padding: 20px;
+    background: linear-gradient(135deg, rgba(0, 204, 106, 0.05), rgba(99, 102, 241, 0.05));
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-radius: 20px 20px 0 0;
+}
+
+.chatbot-header h3 {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: 18px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.chatbot-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: rgba(0, 204, 106, 0.15);
+    border-radius: 20px;
+    font-size: 12px;
+    color: var(--primary);
+    font-weight: 600;
+}
+
+.chatbot-status-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--primary);
+    border-radius: 50%;
+    animation: pulse-dot 2s infinite;
+}
+
+.chatbot-close {
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 28px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+}
+
+.chatbot-close:hover {
+    background: rgba(239, 68, 68, 0.2);
+    color: #ef4444;
+    transform: rotate(90deg);
+}
+
+.chatbot-messages {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.message {
+    max-width: 75%;
+    animation: messageSlideIn 0.3s ease;
+}
+
+@keyframes messageSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.bot-message {
+    align-self: flex-start;
+}
+
+.user-message {
+    align-self: flex-end;
+    background: var(--primary);
+    color: white;
+}
+
+.message-content {
+    padding: 12px 18px;
+    border-radius: 12px;
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    font-size: 14px;
+    line-height: 1.5;
+    word-wrap: break-word;
+}
+
+.user-message .message-content {
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+}
+
+.message-time {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-top: 5px;
+    text-align: right;
+}
+
+.bot-message .message-time {
+    text-align: left;
+}
+
+.chatbot-input {
+    padding: 20px;
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    gap: 12px;
+    background: rgba(0, 0, 0, 0.2);
+}
+
+.chatbot-input input {
+    flex: 1;
+    padding: 12px 18px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-color);
+    border-radius: 25px;
+    color: var(--text-primary);
+    font-size: 14px;
+    outline: none;
+    transition: all 0.3s ease;
+}
+
+.chatbot-input input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(0, 204, 106, 0.1);
+}
+
+.chatbot-send {
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    border: none;
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-size: 18px;
+    color: white;
+}
+
+.chatbot-send:hover {
+    transform: rotate(90deg) scale(1.1);
+    box-shadow: 0 8px 25px rgba(0, 204, 106, 0.4);
+}
+
+.chatbot-placeholder {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-secondary);
+}
+
+.chatbot-placeholder-icon {
+    font-size: 64px;
+    margin-bottom: 15px;
+    opacity: 0.5;
+}
+
+.chatbot-placeholder-text {
+    font-size: 14px;
+    margin-bottom: 5px;
+}
+
+.chatbot-placeholder-status {
+    font-size: 12px;
+    color: var(--primary);
+}
+
+.typing-indicator {
+    display: inline-flex;
+    gap: 4px;
+}
+
+.typing-indicator span {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--primary);
+    animation: typing 1.4s infinite ease-in-out;
+}
+
+.typing-indicator span:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.typing-indicator span:nth-child(3) {
+    animation-delay: 0.4s;
+}
+
+@keyframes typing {
+    0%, 60%, 100% {
+        transform: translateY(0);
+        opacity: 0.7;
+    }
+    30% {
+        transform: translateY(-10px);
+        opacity: 1;
+    }
+}
+</style>
+
+<!-- CHATBOT IA PLACEHOLDER -->
+<div class="chatbot-wrapper">
+    <!-- Bouton flottant -->
+    <button id="chatbot-toggle" class="chatbot-toggle">
+        <div class="chatbot-pulse"></div>
+        <svg class="chatbot-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            <path d="M13 8H7"></path>
+            <path d="M17 12H7"></path>
+        </svg>
+        <span class="chatbot-badge" id="chatbot-notif-count">1</span>
+    </button>
+    
+    <!-- Fenêtre chat -->
+    <div id="chatbot-modal" class="chatbot-modal">
+        <div class="chatbot-header">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <h3>Assistant SECURIVISION</h3>
+                <span class="chatbot-status">
+                    <span class="chatbot-status-dot"></span>
+                    En ligne
+                </span>
+            </div>
+            <button class="chatbot-close" id="chatbot-close">×</button>
+        </div>
+        
+        <div class="chatbot-messages" id="chatbot-messages">
+            <div class="message bot-message">
+                <div class="message-content">
+                    Bonjour ! Je suis votre assistant SECURIVISION IA. Comment puis-je vous aider aujourd'hui ?
+                </div>
+                <div class="message-time">Maintenant</div>
+            </div>
+        </div>
+        
+        <div class="chatbot-input">
+            <input type="text" id="chatbot-input" placeholder="Tapez votre message..." autocomplete="off" />
+            <button id="chatbot-send" class="chatbot-send" aria-label="Envoyer">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+// === 🤖 CHATBOT INTEGRATION PLACEHOLDER ===
+class ChatbotIntegration {
+    constructor() {
+        this.isOpen = false;
+        this.setupEventListeners();
+    }
+    
+    setupEventListeners() {
+        const toggle = document.getElementById('chatbot-toggle');
+        const close = document.getElementById('chatbot-close');
+        const send = document.getElementById('chatbot-send');
+        const input = document.getElementById('chatbot-input');
+        
+        if (toggle) {
+            toggle.addEventListener('click', () => this.toggleChat());
+        }
+        
+        if (close) {
+            close.addEventListener('click', () => this.closeChat());
+        }
+        
+        if (send) {
+            send.addEventListener('click', () => this.sendMessage());
+        }
+        
+        if (input) {
+            input.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    this.sendMessage();
+                }
+            });
+        }
+    }
+    
+    toggleChat() {
+        const modal = document.getElementById('chatbot-modal');
+        if (!modal) return;
+        
+        this.isOpen = !this.isOpen;
+        modal.classList.toggle('active', this.isOpen);
+        
+        // Focus sur l'input quand on ouvre
+        if (this.isOpen) {
+            const input = document.getElementById('chatbot-input');
+            if (input) setTimeout(() => input.focus(), 100);
+        }
+    }
+    
+    closeChat() {
+        const modal = document.getElementById('chatbot-modal');
+        if (!modal) return;
+        
+        this.isOpen = false;
+        modal.classList.remove('active');
+    }
+    
+    sendMessage() {
+        const input = document.getElementById('chatbot-input');
+        if (!input) return;
+        
+        const message = input.value.trim();
+        if (!message) return;
+        
+        // Afficher le message utilisateur
+        this.addMessage(message, 'user');
+        
+        // Vider l'input
+        input.value = '';
+        
+        // Appel API IA
+        this.addTypingIndicator();
+        
+        fetch('/api/chatbot/chat/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({ message: message })
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Erreur réseau');
+            }
+            return response.json();
+        })
+        .then(data => {
+            this.removeTypingIndicator();
+            if (data.success && data.response) {
+                // Formater la réponse (markdown simple)
+                const formattedResponse = this.formatResponse(data.response);
+                this.addMessage(formattedResponse, 'bot');
+            } else {
+                this.addMessage('Erreur: Réponse invalide du serveur.', 'bot');
+            }
+        })
+        .catch(error => {
+            console.error('Erreur chatbot:', error);
+            this.removeTypingIndicator();
+            this.addMessage('Erreur de connexion. Veuillez réessayer.', 'bot');
+        });
+    }
+    
+    addTypingIndicator() {
+        const messages = document.getElementById('chatbot-messages');
+        if (!messages) return;
+        
+        const typingDiv = document.createElement('div');
+        typingDiv.id = 'chatbot-typing';
+        typingDiv.className = 'message bot-message';
+        typingDiv.innerHTML = `
+            <div class="message-content">
+                <span class="typing-indicator">
+                    <span></span><span></span><span></span>
+                </span>
+            </div>
+        `;
+        messages.appendChild(typingDiv);
+        messages.scrollTop = messages.scrollHeight;
+    }
+    
+    removeTypingIndicator() {
+        const typingDiv = document.getElementById('chatbot-typing');
+        if (typingDiv) {
+            typingDiv.remove();
+        }
+    }
+    
+    addMessage(text, type) {
+        const messages = document.getElementById('chatbot-messages');
+        if (!messages) return;
+        
+        const now = new Date();
+        const time = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${type}-message`;
+        messageDiv.innerHTML = `
+            <div class="message-content">${text}</div>
+            <div class="message-time">${time}</div>
+        `;
+        
+        messages.appendChild(messageDiv);
+        messages.scrollTop = messages.scrollHeight;
+    }
+    
+    // === MÉTHODES POUR L'ÉQUIPE IA ===
+    
+    // À implémenter: Communication avec API IA
+    connectToChatbotAPI(endpoint) {
+        console.log('À implémenter: Connexion API chatbot à', endpoint);
+        // Exemple:
+        // this.apiEndpoint = endpoint;
+        // this.setupWebSocket(); ou this.setupPolling();
+    }
+    
+    // À implémenter: Envoyer message à l'IA
+    sendToChatbot(message) {
+        console.log('À implémenter: Envoyer à IA:', message);
+        // Exemple:
+        // return fetch(this.apiEndpoint, {
+        //     method: 'POST',
+        //     headers: { 'Content-Type': 'application/json' },
+        //     body: JSON.stringify({ message })
+        // });
+    }
+    
+    // À implémenter: Recevoir réponse IA
+    receiveFromChatbot(response) {
+        console.log('À implémenter: Réponse IA reçue:', response);
+        // this.addMessage(response, 'bot');
+    }
+    
+    // Formater la réponse (markdown simple)
+    formatResponse(text) {
+        if (!text) return '';
+        // Convertir **texte** en <strong>texte</strong>
+        text = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        // Convertir les listes
+        text = text.replace(/^• (.*)$/gm, '<li>$1</li>');
+        text = text.replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>');
+        // Convertir les sauts de ligne
+        text = text.replace(/\n/g, '<br>');
+        return text;
+    }
+}
+
+// Fonction helper pour récupérer le cookie CSRF
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// === INITIALISATION CHATBOT ===
+document.addEventListener('DOMContentLoaded', function() {
+    const toggle = document.getElementById('chatbot-toggle');
+    const modal = document.getElementById('chatbot-modal');
+    
+    if (toggle && modal) {
+        window.chatbotIntegration = new ChatbotIntegration();
+        console.log('✅ Chatbot initialisé');
+        
+        // Vérifier la visibilité
+        console.log('Chatbot toggle visible:', toggle.offsetParent !== null);
+        console.log('Chatbot modal exists:', !!modal);
+    } else {
+        console.error('❌ Chatbot elements not found!', {
+            toggle: !!toggle,
+            modal: !!modal
+        });
+    }
+});
+</script>
+
+{% load static %}
+<!-- Theme Toggle (Dark/Light Mode) -->
+<script src="{% static 'dashboard/theme_toggle.js' %}"></script>
+
+</body>
+</html>

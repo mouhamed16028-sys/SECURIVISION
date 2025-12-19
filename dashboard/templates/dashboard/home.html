@@ -1,0 +1,948 @@
+{% extends 'dashboard/base.html' %}
+
+{% block content %}
+<style>
+/* === ENHANCED STATS CARDS === */
+.enhanced-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 24px;
+    margin-bottom: 40px;
+}
+
+.enhanced-stat-card {
+    background: linear-gradient(135deg, rgba(26, 26, 26, 0.95), rgba(40, 40, 40, 0.95));
+    backdrop-filter: blur(15px);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    padding: 28px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: var(--shadow-md);
+    position: relative;
+    overflow: hidden;
+}
+
+.enhanced-stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+    opacity: 0;
+    transition: opacity 0.4s ease;
+}
+
+.enhanced-stat-card:hover {
+    transform: translateY(-8px);
+    border-color: var(--primary);
+    box-shadow: var(--shadow-lg), 0 0 30px rgba(0, 204, 106, 0.2);
+}
+
+.enhanced-stat-card:hover::before {
+    opacity: 1;
+}
+
+.enhanced-stat-icon {
+    width: 80px;
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(0, 204, 106, 0.2), rgba(99, 102, 241, 0.2));
+    flex-shrink: 0;
+    color: var(--primary);
+}
+
+.enhanced-stat-content {
+    flex: 1;
+}
+
+.enhanced-stat-number {
+    font-size: 42px;
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+    line-height: 1;
+}
+
+.enhanced-stat-label {
+    color: var(--text-secondary);
+    font-size: 15px;
+    font-weight: 500;
+    margin-bottom: 12px;
+}
+
+.enhanced-stat-progress {
+    background: rgba(255, 255, 255, 0.05);
+    height: 8px;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-top: 10px;
+}
+
+.enhanced-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+    border-radius: 10px;
+    transition: width 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 0 15px var(--primary);
+}
+
+.enhanced-stat-trend {
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    margin-top: 8px;
+}
+
+.trend-up {
+    background: rgba(0, 204, 106, 0.15);
+    color: var(--primary);
+}
+
+.trend-down {
+    background: rgba(239, 68, 68, 0.15);
+    color: #ef4444;
+}
+
+.trend-stable {
+    background: rgba(245, 158, 11, 0.15);
+    color: #f59e0b;
+}
+
+/* === CAMERA PREVIEW WIDGET === */
+.camera-preview-widget {
+    background: var(--bg-secondary);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    box-shadow: var(--shadow-md);
+    margin-bottom: 40px;
+    overflow: hidden;
+}
+
+.widget-header {
+    padding: 25px 30px;
+    background: linear-gradient(135deg, rgba(0, 204, 106, 0.05), rgba(99, 102, 241, 0.05));
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.widget-header h3 {
+    color: var(--text-primary);
+    font-size: 20px;
+    font-weight: 700;
+    margin: 0;
+}
+
+.widget-status-badge {
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.widget-status-badge.online {
+    background: rgba(0, 204, 106, 0.2);
+    color: var(--primary);
+    animation: pulse-glow 2s infinite;
+}
+
+@keyframes pulse-glow {
+    0%, 100% { box-shadow: 0 0 10px rgba(0, 204, 106, 0.3); }
+    50% { box-shadow: 0 0 20px rgba(0, 204, 106, 0.6); }
+}
+
+.camera-feed-preview {
+    position: relative;
+    height: 280px;
+    background: #000;
+    overflow: hidden;
+}
+
+.widget-video-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, rgba(0, 204, 106, 0.1), rgba(99, 102, 241, 0.1));
+    position: relative;
+}
+
+.widget-sonar {
+    position: absolute;
+    width: 180px;
+    height: 180px;
+    border: 2px solid var(--primary);
+    border-radius: 50%;
+    opacity: 0.4;
+    animation: sonar-wave 3s ease-out infinite;
+}
+
+@keyframes sonar-wave {
+    0% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(2); opacity: 0; }
+}
+
+.widget-sonar:nth-child(2) {
+    animation-delay: 1s;
+    width: 140px;
+    height: 140px;
+}
+
+.widget-sonar:nth-child(3) {
+    animation-delay: 2s;
+    width: 100px;
+    height: 100px;
+}
+
+.widget-live-indicator {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(10px);
+    padding: 8px 16px;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.live-dot {
+    width: 10px;
+    height: 10px;
+    background: #ef4444;
+    border-radius: 50%;
+    animation: pulse-dot 1.5s infinite;
+}
+
+@keyframes pulse-dot {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+}
+
+.widget-live-text {
+    color: white;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.widget-timestamp {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(10px);
+    padding: 8px 16px;
+    border-radius: 20px;
+    color: white;
+    font-family: 'Courier New', monospace;
+    font-size: 13px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.widget-overlay-info {
+    position: absolute;
+    top: 60px;
+    left: 20px;
+    color: white;
+}
+
+.overlay-camera-name {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 5px;
+}
+
+.overlay-camera-specs {
+    font-size: 12px;
+    opacity: 0.8;
+}
+
+.widget-actions {
+    padding: 20px 30px;
+    display: flex;
+    gap: 15px;
+    background: rgba(0, 0, 0, 0.2);
+}
+
+.widget-btn {
+    flex: 1;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border: none;
+    font-size: 14px;
+}
+
+.widget-btn-primary {
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    color: white;
+}
+
+.widget-btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0, 204, 106, 0.4);
+}
+
+.widget-btn-secondary {
+    background: var(--bg-tertiary);
+    color: var(--primary);
+    border: 1px solid var(--border-color);
+}
+
+.widget-btn-secondary:hover {
+    background: rgba(0, 204, 106, 0.1);
+    border-color: var(--primary);
+}
+
+/* === ACTIVITY OVERVIEW === */
+.activity-overview {
+    background: var(--bg-secondary);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: var(--shadow-md);
+    margin-bottom: 40px;
+}
+
+.activity-overview h3 {
+    color: var(--primary);
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 25px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.activity-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+}
+
+.activity-item {
+    text-align: center;
+    padding: 25px;
+    background: linear-gradient(135deg, rgba(0, 204, 106, 0.05), rgba(99, 102, 241, 0.05));
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    transition: all 0.3s ease;
+}
+
+.activity-item:hover {
+    transform: translateY(-5px);
+    border-color: var(--primary);
+    box-shadow: 0 10px 30px rgba(0, 204, 106, 0.2);
+}
+
+.activity-icon {
+    font-size: 48px;
+    margin-bottom: 15px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: var(--primary);
+}
+
+.activity-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+}
+
+.activity-desc {
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+@media (max-width: 1200px) {
+    .enhanced-stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    .enhanced-stats-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .widget-actions {
+        flex-direction: column;
+    }
+}
+</style>
+
+<!-- STATISTIQUES AMÉLIORÉES -->
+<div class="enhanced-stats-grid">
+    <div class="enhanced-stat-card">
+        <div class="enhanced-stat-icon">
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M21 6l-3 4H6L3 6M3 10l3 8h12l3-8" stroke="currentColor" stroke-width="2" fill="none"/>
+                <circle cx="8" cy="14" r="2" stroke="currentColor" stroke-width="2" fill="none"/>
+            </svg>
+        </div>
+        <div class="enhanced-stat-content">
+            <div class="enhanced-stat-number">{{ stats.cameras }}</div>
+            <div class="enhanced-stat-label">Caméras Total</div>
+            <div class="enhanced-stat-progress">
+                <div class="enhanced-progress-fill" style="width: 75%"></div>
+            </div>
+            <div class="enhanced-stat-trend trend-up">↑ 12% ↗</div>
+        </div>
+    </div>
+    
+    <div class="enhanced-stat-card">
+        <div class="enhanced-stat-icon">
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2L2 7V12C2 17 7 21 12 22C17 21 22 17 22 12V7L12 2Z" stroke="currentColor" stroke-width="2" fill="none"/>
+                <path d="M12 8V12M12 16H12.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+        </div>
+        <div class="enhanced-stat-content">
+            <div class="enhanced-stat-number">{{ stats.incidents }}</div>
+            <div class="enhanced-stat-label">Incidents Aujourd'hui</div>
+            <div class="enhanced-stat-progress">
+                <div class="enhanced-progress-fill" style="width: 31%"></div>
+            </div>
+            <div class="enhanced-stat-trend trend-up">↑ 8% ↗</div>
+        </div>
+    </div>
+    
+    <div class="enhanced-stat-card">
+        <div class="enhanced-stat-icon">
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 9V13M12 17H12.01M21 12C21 16.97 16.97 21 12 21C7.03 21 3 16.97 3 12C3 7.03 7.03 3 12 3C16.97 3 21 7.03 21 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+        </div>
+        <div class="enhanced-stat-content">
+            <div class="enhanced-stat-number">{{ stats.alerts }}</div>
+            <div class="enhanced-stat-label">Alertes Actives</div>
+            <div class="enhanced-stat-progress">
+                <div class="enhanced-progress-fill" style="width: 25%"></div>
+            </div>
+            <div class="enhanced-stat-trend trend-stable">→ Stable</div>
+        </div>
+    </div>
+    
+    <div class="enhanced-stat-card">
+        <div class="enhanced-stat-icon">
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M9 12l2 2l4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" fill="none"/>
+            </svg>
+        </div>
+        <div class="enhanced-stat-content">
+            <div class="enhanced-stat-number">{{ stats.online }}</div>
+            <div class="enhanced-stat-label">Caméras en Ligne</div>
+            <div class="enhanced-stat-progress">
+                <div class="enhanced-progress-fill" style="width: 67%"></div>
+            </div>
+            <div class="enhanced-stat-trend trend-up">↑ 3% ↗</div>
+        </div>
+    </div>
+</div>
+
+<!-- WIDGET CAMÉRA EN DIRECT -->
+{% if main_camera %}
+<div class="camera-preview-widget">
+    <div class="widget-header">
+        <h3>Vue Live - {{ main_camera.name }}</h3>
+        <span class="widget-status-badge {% if main_camera.status == 'active' %}online{% else %}offline{% endif %}" id="home-status-badge">
+            {% if main_camera.status == 'active' %}<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" style="display: inline-block; margin-right: 4px; vertical-align: middle;"><circle cx="12" cy="12" r="10"></circle></svg> LIVE{% else %}<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" style="display: inline-block; margin-right: 4px; vertical-align: middle;"><circle cx="12" cy="12" r="10"></circle></svg> HORS LIGNE{% endif %}
+        </span>
+    </div>
+    
+    <div class="camera-feed-preview" style="position: relative;">
+        {% if is_usb_camera %}
+            <!-- Caméra USB - Streaming via getUserMedia -->
+            <video id="home-camera-video" 
+                   width="100%" 
+                   height="100%" 
+                   autoplay 
+                   muted
+                   playsinline
+                   style="display: none; width: 100%; height: 100%; object-fit: cover; background: #000; position: absolute; top: 0; left: 0; z-index: 2;">
+                Votre navigateur ne supporte pas la vidéo HTML5.
+            </video>
+            <div class="widget-video-placeholder" id="home-camera-placeholder" style="position: relative; z-index: 1;">
+                <div class="widget-sonar"></div>
+                <div class="widget-sonar"></div>
+                <div class="widget-sonar"></div>
+                <svg width="64" height="64" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="opacity: 0.3;">
+                    <path d="M21 6l-3 4H6L3 6M3 10l3 8h12l3-8" stroke="currentColor" stroke-width="2" fill="none"/>
+                    <circle cx="8" cy="14" r="2" stroke="currentColor" stroke-width="2" fill="none"/>
+                </svg>
+                
+                <div class="widget-live-indicator" style="position: absolute; top: 20px; right: 20px;">
+                    <div class="live-dot"></div>
+                    <span class="widget-live-text">EN ATTENTE</span>
+                </div>
+                
+                <div class="widget-overlay-info" style="position: absolute; top: 60px; left: 20px;">
+                    <div class="overlay-camera-name">{{ main_camera.name }}</div>
+                    <div class="overlay-camera-specs">{{ main_camera.location }} • USB</div>
+                </div>
+                
+                <div style="position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%); text-align: center;">
+                    <button onclick="startHomeCamera()" 
+                            style="padding: 12px 24px; background: linear-gradient(135deg, var(--primary), var(--accent)); color: white; border: none; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 15px; box-shadow: 0 4px 15px rgba(0, 204, 106, 0.3); display: flex; align-items: center; gap: 8px; justify-content: center;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                        </svg>
+                        Démarrer la caméra
+                    </button>
+                </div>
+                
+                <div class="widget-timestamp" id="home-camera-timestamp">{% if main_camera.created_at %}{{ main_camera.created_at|date:"H:i:s" }}{% else %}--:--:--{% endif %}</div>
+            </div>
+        {% else %}
+            <!-- Caméra réseau IP - Placeholder classique -->
+            <div class="widget-video-placeholder">
+                <div class="widget-sonar"></div>
+                <div class="widget-sonar"></div>
+                <div class="widget-sonar"></div>
+                <svg width="64" height="64" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="opacity: 0.3;">
+                    <path d="M21 6l-3 4H6L3 6M3 10l3 8h12l3-8" stroke="currentColor" stroke-width="2" fill="none"/>
+                    <circle cx="8" cy="14" r="2" stroke="currentColor" stroke-width="2" fill="none"/>
+                </svg>
+                
+                <div class="widget-live-indicator">
+                    <div class="live-dot"></div>
+                    <span class="widget-live-text">EN DIRECT</span>
+                </div>
+                
+                <div class="widget-overlay-info">
+                    <div class="overlay-camera-name">{{ main_camera.name }}</div>
+                    <div class="overlay-camera-specs">{{ main_camera.location }} • IP: {{ main_camera.ip_address }}</div>
+                </div>
+                
+                <div class="widget-timestamp">{% if main_camera.created_at %}{{ main_camera.created_at|date:"H:i:s" }}{% else %}--:--:--{% endif %}</div>
+            </div>
+        {% endif %}
+    </div>
+    
+    <div class="widget-actions">
+        <button class="widget-btn widget-btn-primary" onclick="window.location.href='/dashboard/cameras/'">
+            Voir Toutes les Caméras
+        </button>
+        {% if is_usb_camera %}
+        <button class="widget-btn widget-btn-secondary" onclick="stopHomeCamera()" id="home-stop-btn" style="display: none; display: flex; align-items: center; gap: 6px; justify-content: center;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+            </svg>
+            Arrêter
+        </button>
+        <button class="widget-btn widget-btn-secondary" onclick="takeHomeSnapshot()" id="home-snapshot-btn" style="display: none; display: flex; align-items: center; gap: 6px; justify-content: center;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="5" y="6" width="14" height="12" rx="2"></rect>
+                <path d="M9 14V18H15V14"></path>
+            </svg>
+            Capture
+        </button>
+        {% else %}
+        <button class="widget-btn widget-btn-secondary" onclick="openCameraFullscreen()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; margin-right: 6px; vertical-align: middle;">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"></path>
+            </svg>
+            Plein Écran
+        </button>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<!-- ACTIVITÉ & VUE D'ENSEMBLE -->
+<div class="activity-overview">
+    <h3>Vue d'Ensemble du Système</h3>
+    
+    <p style="color: var(--text-secondary); margin-bottom: 30px; line-height: 1.8; font-size: 15px;">
+        Bienvenue sur votre dashboard SECURIVISION. Surveillez en temps réel l'activité de votre système 
+        de surveillance avec des statistiques détaillées et un contrôle total sur vos caméras et incidents.
+    </p>
+    
+
+    <div class="activity-grid">
+        <div class="activity-item" onclick="window.location.href='/dashboard/cameras/'">
+            <div class="activity-icon">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M3 3V21H21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M7 16L12 11L16 15L21 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <div class="activity-title">Surveillance Active</div>
+            <div class="activity-desc">Monitoring 24/7 opérationnel</div>
+        </div>
+        
+        <div class="activity-item" onclick="window.location.href='/dashboard/analytics/'">
+            <div class="activity-icon">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2" fill="none"/>
+                    <path d="m21 21-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <div class="activity-title">Détection IA</div>
+            <div class="activity-desc">Analyse intelligente en temps réel</div>
+        </div>
+        
+        <div class="activity-item" onclick="window.location.href='/dashboard/parametres/'">
+            <div class="activity-icon">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 1L3 5V11C3 16.55 6.84 21.74 12 23C17.16 21.74 21 16.55 21 11V5L12 1Z" stroke="currentColor" stroke-width="2" fill="none"/>
+                </svg>
+            </div>
+            <div class="activity-title">Sécurité Max</div>
+            <div class="activity-desc">Protection système avancée</div>
+        </div>
+        
+        <div class="activity-item" onclick="window.location.href='/dashboard/incidents/'">
+            <div class="activity-icon">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M13 2L3 14H12L11 22L21 10H12L13 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <div class="activity-title">Réactivité</div>
+            <div class="activity-desc">Temps de réponse optimal</div>
+        </div>
+    </div>
+</div>
+
+{% if main_camera and is_usb_camera %}
+<script>
+    // ============================================================================
+    // GESTION CAMÉRA USB SUR LA PAGE D'ACCUEIL
+    // ============================================================================
+    
+    let homeCameraStream = null;
+    
+    // Démarrer la caméra sur la page d'accueil
+    async function startHomeCamera() {
+        console.log('[DEBUG] Démarrage caméra USB sur page d\'accueil');
+        
+        const video = document.getElementById('home-camera-video');
+        const placeholder = document.getElementById('home-camera-placeholder');
+        const statusBadge = document.getElementById('home-status-badge');
+        const startBtn = document.querySelector('button[onclick="startHomeCamera()"]');
+        const stopBtn = document.getElementById('home-stop-btn');
+        const snapshotBtn = document.getElementById('home-snapshot-btn');
+        
+        if (!video || !placeholder) {
+            console.error('[DEBUG] Éléments DOM non trouvés');
+            return;
+        }
+        
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 },
+                    frameRate: { ideal: 30 }
+                },
+                audio: false
+            });
+            
+            homeCameraStream = stream;
+            video.srcObject = stream;
+            video.style.display = 'block';
+            placeholder.style.display = 'none';
+            
+            if (statusBadge) {
+                statusBadge.innerHTML = '<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" style="display: inline-block; margin-right: 4px; vertical-align: middle;"><circle cx="12" cy="12" r="10"></circle></svg> LIVE';
+                statusBadge.classList.add('online');
+            }
+            
+            if (startBtn) startBtn.style.display = 'none';
+            if (stopBtn) stopBtn.style.display = 'inline-block';
+            if (snapshotBtn) snapshotBtn.style.display = 'inline-block';
+            
+            // Mettre à jour le timestamp en temps réel
+            const timestampInterval = setInterval(() => {
+                const timestamp = document.getElementById('home-camera-timestamp');
+                if (timestamp) {
+                    const now = new Date();
+                    timestamp.textContent = now.toLocaleTimeString('fr-FR');
+                }
+            }, 1000);
+            
+            // Stocker l'interval pour le nettoyer plus tard
+            if (window.homeCameraTimestampInterval) {
+                clearInterval(window.homeCameraTimestampInterval);
+            }
+            window.homeCameraTimestampInterval = timestampInterval;
+            
+            console.log('[DEBUG] Caméra démarrée sur page d\'accueil');
+            
+            // Démarrer l'analyse YOLO en temps réel
+            startYOLOAnalysis(video);
+            
+        } catch (error) {
+            console.error('[DEBUG] Erreur:', error);
+            alert('Erreur: ' + error.message);
+        }
+    }
+    
+    // Analyse YOLO en temps réel
+    let yoloAnalysisInterval = null;
+    let yoloCanvas = null;
+    let yoloCtx = null;
+    
+    function startYOLOAnalysis(video) {
+        // Créer un canvas overlay pour dessiner les rectangles YOLO
+        const container = video.parentElement;
+        if (!yoloCanvas) {
+            yoloCanvas = document.createElement('canvas');
+            yoloCanvas.id = 'yolo-overlay-canvas';
+            yoloCanvas.style.position = 'absolute';
+            yoloCanvas.style.top = '0';
+            yoloCanvas.style.left = '0';
+            yoloCanvas.style.width = '100%';
+            yoloCanvas.style.height = '100%';
+            yoloCanvas.style.pointerEvents = 'none';
+            yoloCanvas.style.zIndex = '3';
+            container.appendChild(yoloCanvas);
+            yoloCtx = yoloCanvas.getContext('2d');
+        }
+        
+        // Ajuster la taille du canvas
+        function resizeCanvas() {
+            if (yoloCanvas && video) {
+                const videoWidth = video.videoWidth || video.clientWidth || 640;
+                const videoHeight = video.videoHeight || video.clientHeight || 480;
+                yoloCanvas.width = videoWidth;
+                yoloCanvas.height = videoHeight;
+                console.log('[YOLO] Canvas redimensionné:', videoWidth, 'x', videoHeight);
+            }
+        }
+        
+        video.addEventListener('loadedmetadata', resizeCanvas);
+        video.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+        
+        // Réessayer après un court délai si les dimensions ne sont pas encore disponibles
+        setTimeout(resizeCanvas, 500);
+        
+        // Analyser les frames toutes les 500ms
+        yoloAnalysisInterval = setInterval(async () => {
+            if (video.readyState === video.HAVE_ENOUGH_DATA) {
+                try {
+                    // Capturer le frame actuel
+                    const canvas = document.createElement('canvas');
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(video, 0, 0);
+                    
+                    // Convertir en base64
+                    const imageData = canvas.toDataURL('image/jpeg', 0.8);
+                    
+                    // Envoyer à l'API YOLO
+                    const cameraId = {% if main_camera %}{{ main_camera.id }}{% else %}1{% endif %};
+                    
+                    // Extraire seulement la partie base64 (sans le préfixe data:image/jpeg;base64,)
+                    const base64Data = imageData.split(',')[1];
+                    
+                    const response = await fetch('/api/yolo/analyze/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            image_data: base64Data,
+                            camera_id: cameraId,
+                            min_confidence: 0.5
+                        })
+                    });
+                    
+                    if (response.ok) {
+                        const data = await response.json();
+                        console.log('[YOLO] Détections reçues:', data);
+                        if (data.detections && data.detections.length > 0) {
+                            console.log('[YOLO] Dessin de', data.detections.length, 'détection(s)');
+                            // Dessiner les rectangles sur le canvas overlay
+                            drawYOLODetections(data.detections, canvas.width, canvas.height);
+                        } else {
+                            // Effacer le canvas si aucune détection
+                            clearYOLOCanvas();
+                        }
+                    } else {
+                        console.error('[YOLO] Erreur API:', response.status, await response.text());
+                    }
+                } catch (error) {
+                    console.error('[YOLO] Erreur analyse:', error);
+                }
+            }
+        }, 500); // Analyser toutes les 500ms
+    }
+    
+    function drawYOLODetections(detections, videoWidth, videoHeight) {
+        if (!yoloCtx || !yoloCanvas) {
+            console.error('[YOLO] Canvas non initialisé');
+            return;
+        }
+        
+        console.log('[YOLO] Dessin de', detections.length, 'détection(s) sur canvas', yoloCanvas.width, 'x', yoloCanvas.height);
+        
+        // Effacer le canvas
+        yoloCtx.clearRect(0, 0, yoloCanvas.width, yoloCanvas.height);
+        
+        // Dessiner chaque détection
+        detections.forEach((det, index) => {
+            const bbox = det.bbox || {};
+            const x = bbox.x || 0;
+            const y = bbox.y || 0;
+            const w = bbox.width || 0;
+            const h = bbox.height || 0;
+            
+            console.log(`[YOLO] Détection ${index}:`, det.type, 'bbox:', x, y, w, h);
+            
+            // Couleur rouge pour les personnes
+            const color = det.type === 'person' ? '#ff0000' : '#00ff00';
+            
+            // Dessiner le rectangle
+            yoloCtx.strokeStyle = color;
+            yoloCtx.lineWidth = 3;
+            yoloCtx.strokeRect(x, y, w, h);
+            
+            // Dessiner le label avec fond
+            const label = `${det.type_fr || det.type} ${((det.confidence || 0) * 100).toFixed(0)}%`;
+            yoloCtx.font = 'bold 16px Arial';
+            const textMetrics = yoloCtx.measureText(label);
+            const textWidth = textMetrics.width;
+            const textHeight = 20;
+            
+            // Fond pour le texte
+            yoloCtx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+            yoloCtx.fillRect(x, y - textHeight, textWidth + 10, textHeight);
+            
+            // Texte
+            yoloCtx.fillStyle = color;
+            yoloCtx.fillText(label, x + 5, y - 5);
+        });
+    }
+    
+    function clearYOLOCanvas() {
+        if (yoloCtx && yoloCanvas) {
+            yoloCtx.clearRect(0, 0, yoloCanvas.width, yoloCanvas.height);
+        }
+    }
+    
+    function stopYOLOAnalysis() {
+        if (yoloAnalysisInterval) {
+            clearInterval(yoloAnalysisInterval);
+            yoloAnalysisInterval = null;
+        }
+        clearYOLOCanvas();
+    }
+    
+    // Arrêter la caméra
+    function stopHomeCamera() {
+        // Arrêter l'analyse YOLO
+        stopYOLOAnalysis();
+        
+        if (homeCameraStream) {
+            homeCameraStream.getTracks().forEach(track => track.stop());
+            homeCameraStream = null;
+        }
+        
+        // Nettoyer l'interval du timestamp
+        if (window.homeCameraTimestampInterval) {
+            clearInterval(window.homeCameraTimestampInterval);
+            window.homeCameraTimestampInterval = null;
+        }
+        
+        const video = document.getElementById('home-camera-video');
+        const placeholder = document.getElementById('home-camera-placeholder');
+        const statusBadge = document.getElementById('home-status-badge');
+        const startBtn = document.querySelector('button[onclick="startHomeCamera()"]');
+        const stopBtn = document.getElementById('home-stop-btn');
+        const snapshotBtn = document.getElementById('home-snapshot-btn');
+        
+        if (video) {
+            video.srcObject = null;
+            video.style.display = 'none';
+        }
+        
+        if (placeholder) placeholder.style.display = 'flex';
+        if (statusBadge) {
+            statusBadge.innerHTML = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; margin-right: 4px; vertical-align: middle;"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg> EN ATTENTE';
+            statusBadge.classList.remove('online');
+        }
+        if (startBtn) startBtn.style.display = 'inline-block';
+        if (stopBtn) stopBtn.style.display = 'none';
+        if (snapshotBtn) snapshotBtn.style.display = 'none';
+    }
+    
+    // Prendre une capture
+    function takeHomeSnapshot() {
+        const video = document.getElementById('home-camera-video');
+        if (!video || !video.srcObject) {
+            alert('Démarrez la caméra d\'abord');
+            return;
+        }
+        
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0);
+        
+        canvas.toBlob((blob) => {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `snapshot-home-${Date.now()}.png`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }, 'image/png');
+    }
+    
+    // Arrêter la caméra lors de la fermeture
+    window.addEventListener('beforeunload', () => {
+        if (homeCameraStream) {
+            homeCameraStream.getTracks().forEach(track => track.stop());
+        }
+    });
+    
+    // Fonction pour ouvrir la caméra en plein écran
+    function openCameraFullscreen() {
+        const video = document.getElementById('home-camera-video');
+        if (video && video.srcObject) {
+            if (video.requestFullscreen) {
+                video.requestFullscreen().catch(err => {
+                    console.error('Erreur lors de l\'ouverture en plein écran:', err);
+                    alert('Impossible d\'ouvrir en plein écran. Vérifiez les permissions du navigateur.');
+                });
+            } else {
+                alert('Votre navigateur ne supporte pas le mode plein écran.');
+            }
+        } else {
+            alert('La caméra n\'est pas active. Veuillez d\'abord démarrer la caméra.');
+        }
+    }
+</script>
+{% endif %}
+
+{% endblock %}

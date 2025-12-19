@@ -1,0 +1,2043 @@
+{% extends 'dashboard/base.html' %}
+
+{% block content %}
+<style>
+    /* === SECTIONS === */
+    .camera-controls {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+    }
+
+    .control-btn {
+        background: var(--bg-tertiary);
+        color: var(--primary);
+        border: 1px solid var(--border-color);
+        padding: 10px 20px;
+        border-radius: 10px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-size: 14px;
+    }
+
+    .control-btn:hover {
+        background: rgba(0, 204, 106, 0.1);
+        border-color: var(--primary);
+        transform: translateY(-2px);
+    }
+
+    .control-btn.active {
+        background: linear-gradient(135deg, var(--primary), var(--accent));
+        color: white;
+        border-color: transparent;
+    }
+
+    .view-toggle {
+        display: flex;
+        gap: 8px;
+        margin-left: auto;
+    }
+
+    /* === VIDEO GRID === */
+    .video-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+        gap: 24px;
+        margin-bottom: 40px;
+    }
+
+    @media (max-width: 1200px) {
+        .video-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 768px) {
+        .video-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    /* === CAMERA CARD === */
+    .camera-card {
+        background: var(--bg-secondary);
+        backdrop-filter: blur(10px);
+        border-radius: 16px;
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow-md);
+        overflow: hidden;
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        cursor: pointer;
+        position: relative;
+    }
+
+    .camera-card:hover {
+        transform: translateY(-8px) scale(1.02);
+        box-shadow: var(--shadow-lg), var(--shadow-glow);
+        border-color: var(--primary);
+    }
+
+    /* === VIDEO CONTAINER === */
+    .video-container {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: #000;
+        overflow: hidden;
+    }
+
+    .video-placeholder {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        background: linear-gradient(135deg, rgba(0, 204, 106, 0.1), rgba(99, 102, 241, 0.1));
+    }
+
+    /* === SONAR ANIMATION === */
+    .sonar-ring {
+        position: absolute;
+        width: 200px;
+        height: 200px;
+        border: 3px solid var(--primary);
+        border-radius: 50%;
+        opacity: 0.3;
+        animation: sonar 2s ease-out infinite;
+    }
+
+    .sonar-ring:nth-child(2) {
+        animation-delay: 0.5s;
+        width: 150px;
+        height: 150px;
+    }
+
+    .sonar-ring:nth-child(3) {
+        animation-delay: 1s;
+        width: 100px;
+        height: 100px;
+    }
+
+    @keyframes sonar {
+        0% {
+            transform: scale(0.8);
+            opacity: 1;
+        }
+        100% {
+            transform: scale(1.5);
+            opacity: 0;
+        }
+    }
+
+    .video-status {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 60px;
+        opacity: 0.3;
+    }
+
+    /* === VIDEO OVERLAY === */
+    .video-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(to bottom, 
+            rgba(0, 0, 0, 0.7) 0%, 
+            transparent 20%,
+            transparent 80%,
+            rgba(0, 0, 0, 0.7) 100%);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        pointer-events: none;
+    }
+
+    .camera-card:hover .video-overlay {
+        opacity: 1;
+    }
+
+    .video-info {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        color: white;
+        font-size: 14px;
+        font-weight: 600;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+    }
+
+    .video-timestamp {
+        position: absolute;
+        bottom: 12px;
+        left: 12px;
+        color: rgba(255, 255, 255, 0.8);
+        font-size: 12px;
+        font-family: 'Courier New', monospace;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+    }
+
+    .video-controls {
+        position: absolute;
+        bottom: 12px;
+        right: 12px;
+        display: flex !important;
+        gap: 8px;
+        opacity: 1 !important;
+        visibility: visible !important;
+        transition: opacity 0.3s ease;
+        z-index: 10;
+    }
+
+    .camera-card:hover .video-controls {
+        opacity: 1 !important;
+        visibility: visible !important;
+    }
+
+    .control-icon {
+        width: 36px;
+        min-width: 36px;
+        height: 36px;
+        background: rgba(0, 0, 0, 0.6);
+        backdrop-filter: blur(10px);
+        border-radius: 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-size: 16px;
+    }
+    
+    .yolo-control-btn {
+        min-width: 40px !important;
+        height: 45px !important;
+        background: rgba(0, 204, 106, 0.2) !important;
+        border: 2px solid var(--primary) !important;
+    }
+
+    .control-icon:hover {
+        background: var(--primary);
+        transform: scale(1.1);
+    }
+    
+    .yolo-control-btn.active {
+        background: rgba(239, 68, 68, 0.2) !important;
+        border-color: #ef4444 !important;
+        animation: pulse-yolo 2s infinite;
+    }
+    
+    @keyframes pulse-yolo {
+        0%, 100% {
+            box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+        }
+        50% {
+            box-shadow: 0 0 0 8px rgba(239, 68, 68, 0);
+        }
+    }
+    
+    .yolo-btn-text {
+        font-size: 9px;
+        font-weight: 700;
+        margin-top: 2px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    /* === CAMERA INFO === */
+    .camera-info {
+        padding: 20px;
+    }
+
+    .camera-name {
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 8px;
+    }
+
+    .camera-location {
+        color: var(--text-secondary);
+        font-size: 14px;
+        margin-bottom: 12px;
+    }
+
+    .camera-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .status-badge {
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .status-online {
+        background: rgba(0, 204, 106, 0.15);
+        color: var(--primary);
+    }
+
+    .status-offline {
+        background: rgba(239, 68, 68, 0.15);
+        color: #ef4444;
+    }
+
+    /* === MODAL FULLSCREEN === */
+    .fullscreen-modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.95);
+        backdrop-filter: blur(20px);
+        z-index: 1000;
+        animation: fadeIn 0.3s ease;
+    }
+
+    .fullscreen-modal.active {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .modal-header {
+        padding: 20px 40px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .modal-title {
+        color: var(--primary);
+        font-size: 24px;
+        font-weight: 700;
+    }
+
+    .modal-close {
+        width: 40px;
+        height: 40px;
+        background: rgba(255, 255, 255, 0.1);
+        border: none;
+        border-radius: 10px;
+        color: white;
+        font-size: 24px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .modal-close:hover {
+        background: rgba(239, 68, 68, 0.3);
+        transform: rotate(90deg);
+    }
+
+    .modal-video-container {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 40px;
+    }
+
+    .modal-video {
+        width: 100%;
+        max-width: 1600px;
+        aspect-ratio: 16 / 9;
+        background: #000;
+        border-radius: 16px;
+        overflow: hidden;
+        position: relative;
+    }
+
+    .modal-controls {
+        padding: 20px 40px;
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+        border-top: 1px solid var(--border-color);
+    }
+
+    .modal-control-btn {
+        width: 50px;
+        height: 50px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        color: white;
+        font-size: 20px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .modal-control-btn:hover {
+        background: var(--primary);
+        border-color: var(--primary);
+        transform: scale(1.1);
+    }
+
+    /* === STATS SECTION === */
+    .stats-bar {
+        background: var(--bg-secondary);
+        backdrop-filter: blur(10px);
+        padding: 20px;
+        border-radius: 16px;
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow-md);
+        margin-bottom: 30px;
+    }
+
+    .stats-grid-cameras {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+    }
+
+    .stat-mini {
+        text-align: center;
+        padding: 15px;
+        background: var(--bg-tertiary);
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+    }
+
+    .stat-mini-number {
+        font-size: 28px;
+        font-weight: 800;
+        margin-bottom: 5px;
+    }
+
+    .stat-mini-label {
+        color: var(--text-secondary);
+        font-size: 12px;
+    }
+</style>
+
+<!-- HEADER SECTION -->
+<div class="content-card" style="margin-bottom: 30px;">
+    <h2 style="margin-bottom: 15px; color: var(--primary); font-size: 32px; font-weight: 700; display: flex; align-items: center; gap: 12px;">
+        <svg width="36" height="36" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <!-- Corps principal de la caméra -->
+            <rect x="20" y="25" width="80" height="45" rx="6" fill="none" stroke="currentColor" stroke-width="3"/>
+            <!-- Détail supérieur -->
+            <rect x="25" y="28" width="70" height="3" rx="1.5" fill="rgba(255,255,255,0.2)"/>
+            <!-- Lentille principale -->
+            <circle cx="60" cy="47" r="18" fill="none" stroke="currentColor" stroke-width="3"/>
+            <circle cx="60" cy="47" r="14" fill="none" stroke="currentColor" stroke-width="2"/>
+            <circle cx="60" cy="47" r="10" fill="none" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="60" cy="47" r="6" fill="currentColor"/>
+            <!-- Reflet sur la lentille -->
+            <ellipse cx="66" cy="41" rx="3" ry="4" fill="rgba(255,255,255,0.4)"/>
+            <!-- Support mural -->
+            <rect x="55" y="70" width="10" height="15" fill="currentColor"/>
+            <circle cx="60" cy="70" r="5" fill="currentColor"/>
+            <!-- Base de fixation -->
+            <rect x="25" y="85" width="70" height="10" rx="3" fill="currentColor"/>
+            <!-- Vis de fixation -->
+            <circle cx="35" cy="90" r="3" fill="none" stroke="currentColor" stroke-width="2"/>
+            <line x1="35" y1="87" x2="35" y2="93" stroke="currentColor" stroke-width="1.5"/>
+            <line x1="32" y1="90" x2="38" y2="90" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="85" cy="90" r="3" fill="none" stroke="currentColor" stroke-width="2"/>
+            <line x1="85" y1="87" x2="85" y2="93" stroke="currentColor" stroke-width="1.5"/>
+            <line x1="82" y1="90" x2="88" y2="90" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+        Surveillance en Direct
+    </h2>
+    <p style="color: var(--text-secondary); line-height: 1.6; margin-bottom: 25px;">
+        Contrôlez et surveillez toutes vos caméras en temps réel depuis cette interface de gestion professionnelle.
+    </p>
+    
+    <div class="camera-controls">
+        <select class="control-btn">
+            <option>Toutes les caméras</option>
+            <option>En ligne uniquement</option>
+            <option>Hors ligne uniquement</option>
+        </select>
+        <button class="control-btn active" onclick="showCameraSearch()" style="display: flex; align-items: center; gap: 8px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.35-4.35"></path>
+            </svg>
+            Rechercher caméra...
+        </button>
+        <button class="control-btn" onclick="window.location.href='/dashboard/parametres/#network-tab'" style="display: flex; align-items: center; gap: 8px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            Configuration réseau
+        </button>
+        <div class="view-toggle">
+            <button class="control-btn active" id="grid-view-btn" onclick="toggleGridView()" style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="14" width="7" height="7"></rect>
+                    <rect x="3" y="14" width="7" height="7"></rect>
+                </svg>
+                Grille
+            </button>
+            <button class="control-btn" id="fullscreen-btn" onclick="toggleFullscreen()" style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"></path>
+                </svg>
+                Plein écran
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+    <div class="stats-grid-cameras">
+        <div class="stat-mini">
+            <div class="stat-mini-number" style="color: var(--primary);">{{ stats.total }}</div>
+            <div class="stat-mini-label">Total Caméras</div>
+        </div>
+        <div class="stat-mini">
+            <div class="stat-mini-number" style="color: #00cc6a;">{{ stats.online }}</div>
+            <div class="stat-mini-label">En Ligne</div>
+        </div>
+        <div class="stat-mini">
+            <div class="stat-mini-number" style="color: #ef4444;">{{ stats.offline }}</div>
+            <div class="stat-mini-label">Hors Ligne</div>
+        </div>
+        <div class="stat-mini">
+            <div class="stat-mini-number" style="color: var(--accent);">{{ stats.availability }}%</div>
+            <div class="stat-mini-label">Taux de Disponibilité</div>
+        </div>
+    </div>
+</div>
+
+<!-- VIDEO GRID -->
+<div class="video-grid" id="videoGrid">
+    {% if cameras_data %}
+        {% for item in cameras_data %}
+            {% with camera=item.camera is_usb=item.is_usb %}
+        <div class="camera-card" onclick="openFullscreen('{{ camera.name }}')">
+            <div class="video-container" style="position: relative;">
+                {% if camera.status == 'active' %}
+                    {% if is_usb %}
+                        <!-- DEBUG: Caméra USB détectée - ID: {{ camera.id }}, Nom: {{ camera.name }}, IP: {{ camera.ip_address }} -->
+                        <!-- Caméra USB - Streaming via getUserMedia -->
+                        <video id="camera-video-{{ camera.id }}" 
+                               width="100%" 
+                               height="100%" 
+                               autoplay 
+                               muted
+                               playsinline
+                               style="display: none; width: 100%; height: 100%; object-fit: cover; background: #000; position: absolute; top: 0; left: 0; z-index: 5;">
+                            Votre navigateur ne supporte pas la vidéo HTML5.
+                        </video>
+                        <div class="video-placeholder" id="placeholder-{{ camera.id }}" style="display: flex; flex-direction: column; align-items: center; justify-content: center; position: absolute; top: 0; left: 0; width: 100%; height: 100%;">
+                            <div class="sonar-ring"></div>
+                            <div class="sonar-ring"></div>
+                            <div class="sonar-ring"></div>
+                            <svg class="video-status" width="64" height="64" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="opacity: 0.3; position: relative; z-index: 1;">
+                                <path d="M21 6l-3 4H6L3 6M3 10l3 8h12l3-8" stroke="currentColor" stroke-width="2" fill="none"/>
+                                <circle cx="8" cy="14" r="2" stroke="currentColor" stroke-width="2" fill="none"/>
+                            </svg>
+                            <div style="margin-top: 20px; text-align: center; position: relative; z-index: 2;">
+                                <button class="usb-camera-start-btn" 
+                                        id="start-btn-{{ camera.id }}"
+                                        onclick="event.stopPropagation(); startUSBCamera({{ camera.id }});" 
+                                        style="padding: 12px 24px; background: linear-gradient(135deg, var(--primary), var(--accent)); color: white; border: none; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 15px; box-shadow: 0 4px 15px rgba(0, 204, 106, 0.3); transition: all 0.3s ease; position: relative; z-index: 10;"
+                                        onmouseover="this.style.transform='scale(1.05)'; this.style.boxShadow='0 6px 20px rgba(0, 204, 106, 0.5)'"
+                                        onmouseout="this.style.transform='scale(1)'; this.style.boxShadow='0 4px 15px rgba(0, 204, 106, 0.3)'">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; margin-right: 6px; vertical-align: middle;">
+                                        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                                    </svg>
+                                    Démarrer la caméra USB
+                                </button>
+                                <p style="color: var(--text-secondary); font-size: 12px; margin-top: 10px; position: relative; z-index: 2;">
+                                    Cliquez pour activer le streaming vidéo
+                                </p>
+                            </div>
+                        </div>
+                        <div class="camera-status-indicator" id="status-{{ camera.id }}" style="position: absolute; top: 10px; right: 10px; padding: 5px 10px; background: rgba(0,0,0,0.7); border-radius: 15px; font-size: 11px; color: #888; z-index: 10;">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; margin-right: 4px; vertical-align: middle;">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <path d="M12 6v6l4 2"></path>
+                            </svg>
+                            En attente
+                        </div>
+                    {% else %}
+                        <!-- Caméra réseau IP - Placeholder classique -->
+                        <div class="video-placeholder">
+                            <div class="sonar-ring"></div>
+                            <div class="sonar-ring"></div>
+                            <div class="sonar-ring"></div>
+                            <svg class="video-status" width="64" height="64" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="opacity: 0.3;">
+                                <path d="M21 6l-3 4H6L3 6M3 10l3 8h12l3-8" stroke="currentColor" stroke-width="2" fill="none"/>
+                                <circle cx="8" cy="14" r="2" stroke="currentColor" stroke-width="2" fill="none"/>
+                            </svg>
+                        </div>
+                    {% endif %}
+                {% else %}
+                <div class="video-placeholder" style="background: rgba(239, 68, 68, 0.05);">
+                    <svg class="video-status" width="64" height="64" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="opacity: 0.2;">
+                        <path d="M12 9V13M12 17H12.01M21 12C21 16.97 16.97 21 12 21C7.03 21 3 16.97 3 12C3 7.03 7.03 3 12 3C16.97 3 21 7.03 21 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    <div style="color: rgba(239, 68, 68, 0.5); margin-top: 80px; font-size: 14px;">Hors ligne</div>
+                </div>
+                {% endif %}
+                <div class="video-overlay">
+                    <div class="video-info">{{ camera.name }}</div>
+                    <div class="video-timestamp">{{ camera.created_at|date:"H:i:s" }}</div>
+                    <div class="video-controls">
+                        {% if is_usb %}
+                            <!-- Contrôles caméra USB -->
+                            <div class="control-icon" onclick="event.stopPropagation(); event.preventDefault(); stopUSBCamera({{ camera.id }}); return false;" title="Arrêter" style="cursor: pointer; z-index: 20; pointer-events: auto;">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <rect x="6" y="6" width="12" height="12" rx="2" stroke="currentColor" stroke-width="2" fill="currentColor"/>
+                                </svg>
+                            </div>
+                            <div class="control-icon yolo-control-btn" id="yolo-btn-{{ camera.id }}" data-camera-id="{{ camera.id }}" title="🤖 Activer YOLO" style="background: rgba(0, 204, 106, 0.3) !important; border: 2px solid var(--primary) !important; position: relative; min-width: 40px; height: 45px; cursor: pointer; z-index: 20; pointer-events: auto;">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="fill: var(--primary);">
+                                    <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="var(--primary)"/>
+                                    <path d="M2 17L12 22L22 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <path d="M2 12L12 17L22 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                <span class="yolo-btn-text" id="yolo-btn-text-{{ camera.id }}" style="display: block; font-size: 9px; margin-top: 2px; color: var(--primary); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">YOLO</span>
+                            </div>
+                            <div class="control-icon" onclick="event.stopPropagation(); event.preventDefault(); takeSnapshot({{ camera.id }}); return false;" title="Capture" style="cursor: pointer; z-index: 20; pointer-events: auto;">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <rect x="5" y="6" width="14" height="12" rx="2" stroke="currentColor" stroke-width="2" fill="none"/>
+                                    <path d="M9 14V18H15V14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </div>
+                        {% else %}
+                            <!-- Contrôles caméra réseau -->
+                            <div class="control-icon" onclick="event.stopPropagation()">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2" fill="none"/>
+                                    <path d="m21 21-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                            <div class="control-icon" onclick="event.stopPropagation()">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M11 5L6 9H2V15H6L11 19V5Z" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                            <div class="control-icon" onclick="event.stopPropagation()">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <rect x="5" y="6" width="14" height="12" rx="2" stroke="currentColor" stroke-width="2" fill="none"/>
+                                    <path d="M9 14V18H15V14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </div>
+                            <div class="control-icon" onclick="event.stopPropagation()">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M8 3H5a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h3M16 17l5-5-5-5M19.8 12H9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="camera-info">
+                <div class="camera-name">{{ camera.name }}</div>
+                <div class="camera-location">{{ camera.location }}</div>
+                <div class="camera-footer">
+                    {% if camera.status == 'active' %}
+                    <span class="status-badge status-online">● En ligne</span>
+                    {% else %}
+                    <span class="status-badge status-offline">● Hors ligne</span>
+                    {% endif %}
+                    {% if camera.ip_address %}
+                    <span style="color: var(--text-secondary); font-size: 12px;">IP: {{ camera.ip_address }}</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+                    {% endwith %}
+        {% endfor %}
+    {% elif cameras %}
+        {% for camera in cameras %}
+            <!-- Fallback pour compatibilité -->
+        {% endfor %}
+    {% else %}
+        <div style="grid-column: 1 / -1; text-align: center; padding: 60px; color: var(--text-secondary);">
+            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="opacity: 0.3; margin-bottom: 20px;">
+                <path d="M21 6l-3 4H6L3 6M3 10l3 8h12l3-8" stroke="currentColor" stroke-width="2" fill="none"/>
+                <circle cx="8" cy="14" r="2" stroke="currentColor" stroke-width="2" fill="none"/>
+            </svg>
+            <p style="font-size: 18px; margin-bottom: 10px;">Aucune caméra configurée</p>
+            <p style="font-size: 14px;">Créez votre première caméra depuis l'admin Django</p>
+        </div>
+    {% endif %}
+</div>
+
+<!-- FULLSCREEN MODAL -->
+<div class="fullscreen-modal" id="fullscreenModal">
+    <div class="modal-header">
+        <div class="modal-title" id="modalTitle">Surveillance - Caméra</div>
+        <button class="modal-close" onclick="closeFullscreen()">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+        </button>
+    </div>
+    <div class="modal-video-container">
+        <div class="modal-video">
+            <div class="video-placeholder">
+                <div class="sonar-ring"></div>
+                <div class="sonar-ring"></div>
+                <div class="sonar-ring"></div>
+                <svg class="video-status" width="64" height="64" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="opacity: 0.3;">
+                    <path d="M21 6l-3 4H6L3 6M3 10l3 8h12l3-8" stroke="currentColor" stroke-width="2" fill="none"/>
+                    <circle cx="8" cy="14" r="2" stroke="currentColor" stroke-width="2" fill="none"/>
+                </svg>
+                <div style="color: white; font-size: 18px; margin-top: 80px; opacity: 0.5;">
+                    Flux vidéo en temps réel
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal-controls">
+        <button class="modal-control-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="margin-right: 8px;">
+                <circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2" fill="none"/>
+                <path d="m21 21-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            Zoom
+        </button>
+        <button class="modal-control-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="margin-right: 8px;">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3A7 7 0 0 0 21 12.79z" stroke="currentColor" stroke-width="2" fill="none"/>
+            </svg>
+            Mode Nuit
+        </button>
+        <button class="modal-control-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="margin-right: 8px;">
+                <rect x="5" y="6" width="14" height="12" rx="2" stroke="currentColor" stroke-width="2" fill="none"/>
+                <path d="M9 14V18H15V14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Screenshot
+        </button>
+        <button class="modal-control-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="margin-right: 8px;">
+                <path d="M11 5L6 9H2V15H6L11 19V5Z" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            Audio
+        </button>
+        <button class="modal-control-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="margin-right: 8px;">
+                <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" fill="none"/>
+                <circle cx="12" cy="12" r="6" fill="currentColor"/>
+            </svg>
+            Enregistrer
+        </button>
+        <button class="modal-control-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="margin-right: 8px;">
+                <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" fill="none"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" stroke="currentColor" stroke-width="2" fill="none"/>
+            </svg>
+            Paramètres
+        </button>
+    </div>
+</div>
+
+<script>
+    // ============================================================================
+    // GESTION DES CAMÉRAS USB - STREAMING VIA getUserMedia()
+    // ============================================================================
+    
+    // Stockage des streams actifs
+    const activeStreams = {};
+    
+    // Vérification de la compatibilité navigateur
+    function checkCameraSupport() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showError('Votre navigateur ne supporte pas l\'accès aux caméras USB. Utilisez Chrome, Firefox ou Edge récent.');
+            return false;
+        }
+        return true;
+    }
+    
+    // Messages d'erreur traduits
+    function getErrorMessage(error) {
+        const errorMessages = {
+            'NotAllowedError': 'Permission d\'accès à la caméra refusée. Veuillez autoriser l\'accès dans les paramètres du navigateur.',
+            'NotFoundError': 'Aucune caméra USB trouvée. Vérifiez que la caméra est bien connectée.',
+            'NotReadableError': 'Caméra déjà utilisée par une autre application. Fermez les autres applications utilisant la caméra.',
+            'OverconstrainedError': 'Configuration vidéo non supportée par la caméra.',
+            'SecurityError': 'Accès à la caméra bloqué pour des raisons de sécurité. Utilisez HTTPS.',
+            'AbortError': 'Accès à la caméra interrompu.',
+            'TypeError': 'Erreur de configuration de la caméra.'
+        };
+        return errorMessages[error.name] || `Erreur inconnue: ${error.message}`;
+    }
+    
+    // Démarrer le streaming USB
+    async function startUSBCamera(cameraId) {
+        console.log(`[DEBUG] Démarrage caméra USB ID: ${cameraId}`);
+        
+        if (!checkCameraSupport()) {
+            console.error('[DEBUG] Support caméra non disponible');
+            return false;
+        }
+        
+        const videoElement = document.getElementById(`camera-video-${cameraId}`);
+        const placeholder = document.getElementById(`placeholder-${cameraId}`);
+        const statusIndicator = document.getElementById(`status-${cameraId}`);
+        
+        console.log('[DEBUG] Éléments DOM:', {
+            video: !!videoElement,
+            placeholder: !!placeholder,
+            status: !!statusIndicator
+        });
+        
+        if (!videoElement || !placeholder || !statusIndicator) {
+            console.error('[DEBUG] Éléments DOM non trouvés pour la caméra', cameraId);
+            showError('Erreur: Éléments de la caméra non trouvés. Rafraîchissez la page.');
+            return false;
+        }
+        
+        // Mettre à jour le statut
+        statusIndicator.textContent = '⏳ Connexion...';
+        statusIndicator.style.color = '#f59e0b';
+        
+        try {
+            console.log('[DEBUG] Demande d\'accès à la caméra...');
+            console.log('[DEBUG] Une popup du navigateur va apparaître pour demander la permission.');
+            console.log('[DEBUG] Si la popup n\'apparaît pas, autorisez manuellement via l\'icône cadenas dans la barre d\'adresse.');
+            
+            // Demander l'accès à la caméra
+            // NOTE: Le navigateur va afficher une popup de permission
+            // L'utilisateur doit cliquer sur "Autoriser" pour continuer
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 },
+                    frameRate: { ideal: 30 }
+                },
+                audio: false
+            });
+            
+            console.log('[DEBUG] Stream obtenu:', stream);
+            console.log('[DEBUG] Tracks vidéo:', stream.getVideoTracks().length);
+            
+            // Stocker le stream
+            activeStreams[cameraId] = stream;
+            
+            // Afficher la vidéo
+            videoElement.srcObject = stream;
+            videoElement.style.display = 'block';
+            videoElement.style.position = 'absolute';
+            videoElement.style.top = '0';
+            videoElement.style.left = '0';
+            videoElement.style.zIndex = '5';
+            placeholder.style.display = 'none';
+            
+            console.log('[DEBUG] Vidéo affichée, placeholder masqué');
+            
+            // Attendre que la vidéo soit prête
+            videoElement.onloadedmetadata = () => {
+                console.log('[DEBUG] Vidéo chargée:', {
+                    width: videoElement.videoWidth,
+                    height: videoElement.videoHeight
+                });
+            };
+            
+            // Mettre à jour le statut
+            statusIndicator.innerHTML = '<svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor" style="display: inline-block; margin-right: 4px; vertical-align: middle;"><circle cx="12" cy="12" r="10"></circle></svg> En direct';
+            statusIndicator.style.color = '#00cc6a';
+            
+            // Gérer l'arrêt automatique si le stream se termine
+            stream.getVideoTracks().forEach(track => {
+                track.onended = () => {
+                    console.log('[DEBUG] Track vidéo terminé');
+                    stopUSBCamera(cameraId);
+                };
+            });
+            
+            console.log(`[DEBUG] Caméra ${cameraId} démarrée avec succès`);
+            showSuccess('Caméra démarrée avec succès !');
+            return true;
+            
+        } catch (error) {
+            console.error('Erreur lors du démarrage de la caméra:', error);
+            const errorMsg = getErrorMessage(error);
+            statusIndicator.textContent = '❌ Erreur';
+            statusIndicator.style.color = '#ef4444';
+            
+            // Afficher un message d'erreur
+            showError(errorMsg);
+            
+            return false;
+        }
+    }
+    
+    // Arrêter le streaming USB
+    function stopUSBCamera(cameraId) {
+        console.log(`[STOP] Arrêt de la caméra ${cameraId}`);
+        
+        const videoElement = document.getElementById(`camera-video-${cameraId}`);
+        const placeholder = document.getElementById(`placeholder-${cameraId}`);
+        const statusIndicator = document.getElementById(`status-${cameraId}`);
+        
+        // Arrêter YOLO si actif
+        if (yoloAnalysisActive && yoloAnalysisActive[cameraId]) {
+            console.log(`[STOP] Arrêt de YOLO pour caméra ${cameraId}`);
+            stopYOLOAnalysis(cameraId);
+        }
+        
+        if (activeStreams[cameraId]) {
+            // Arrêter tous les tracks
+            activeStreams[cameraId].getTracks().forEach(track => {
+                track.stop();
+                console.log(`[STOP] Track arrêté:`, track.kind);
+            });
+            
+            // Supprimer le stream
+            delete activeStreams[cameraId];
+            console.log(`[STOP] Stream supprimé de activeStreams`);
+        }
+        
+        if (videoElement) {
+            videoElement.srcObject = null;
+            videoElement.style.display = 'none';
+            console.log(`[STOP] Élément vidéo réinitialisé`);
+        }
+        
+        if (placeholder) {
+            placeholder.style.display = 'flex';
+            console.log(`[STOP] Placeholder affiché`);
+        }
+        
+        if (statusIndicator) {
+            statusIndicator.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; margin-right: 4px; vertical-align: middle;"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg> En attente';
+            statusIndicator.style.color = '#888';
+            console.log(`[STOP] Statut mis à jour`);
+        }
+        
+        showSuccess('Caméra arrêtée');
+        console.log(`[STOP] Caméra ${cameraId} arrêtée avec succès`);
+    }
+    
+    // Fonction pour afficher la recherche de caméra
+    function showCameraSearch() {
+        const searchTerm = prompt('Entrez le nom ou l\'IP de la caméra à rechercher:');
+        if (searchTerm) {
+            const cameraCards = document.querySelectorAll('.camera-card');
+            let found = false;
+            cameraCards.forEach(card => {
+                const cameraName = card.querySelector('.video-info')?.textContent || '';
+                if (cameraName.toLowerCase().includes(searchTerm.toLowerCase())) {
+                    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    card.style.border = '3px solid var(--primary)';
+                    setTimeout(() => {
+                        card.style.border = '';
+                    }, 3000);
+                    found = true;
+                }
+            });
+            if (!found) {
+                alert('Aucune caméra trouvée avec ce terme de recherche.');
+            }
+        }
+    }
+    
+    // Prendre une capture d'écran
+    function takeSnapshot(cameraId) {
+        console.log(`[SNAPSHOT] Capture demandée pour caméra ${cameraId}`);
+        
+        const videoElement = document.getElementById(`camera-video-${cameraId}`);
+        
+        if (!videoElement) {
+            console.error(`[SNAPSHOT] Élément vidéo non trouvé pour caméra ${cameraId}`);
+            showError('Élément vidéo non trouvé. Rafraîchissez la page.');
+            return;
+        }
+        
+        if (!videoElement.srcObject) {
+            console.error(`[SNAPSHOT] Aucun stream actif pour caméra ${cameraId}`);
+            showError('La caméra n\'est pas active. Démarrez-la d\'abord.');
+            return;
+        }
+        
+        // Vérifier que la vidéo est prête
+        if (videoElement.videoWidth === 0 || videoElement.videoHeight === 0) {
+            console.error(`[SNAPSHOT] Dimensions vidéo invalides: ${videoElement.videoWidth}x${videoElement.videoHeight}`);
+            showError('La vidéo n\'est pas encore prête. Attendez quelques instants.');
+            return;
+        }
+        
+        try {
+            console.log(`[SNAPSHOT] Dimensions vidéo: ${videoElement.videoWidth}x${videoElement.videoHeight}`);
+            
+            // Créer un canvas
+            const canvas = document.createElement('canvas');
+            canvas.width = videoElement.videoWidth;
+            canvas.height = videoElement.videoHeight;
+            
+            // Dessiner l'image
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(videoElement, 0, 0);
+            console.log(`[SNAPSHOT] Image dessinée sur le canvas`);
+            
+            // Convertir en image
+            canvas.toBlob((blob) => {
+                if (!blob) {
+                    console.error(`[SNAPSHOT] Échec de la conversion en blob`);
+                    showError('Erreur lors de la conversion de l\'image');
+                    return;
+                }
+                
+                console.log(`[SNAPSHOT] Blob créé, taille: ${blob.size} bytes`);
+                
+                // Créer un lien de téléchargement
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `snapshot-camera-${cameraId}-${Date.now()}.png`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                console.log(`[SNAPSHOT] Téléchargement déclenché`);
+                
+                // Feedback visuel
+                showSuccess('Capture sauvegardée !');
+            }, 'image/png', 0.95);
+            
+        } catch (error) {
+            console.error('[SNAPSHOT] Erreur lors de la capture:', error);
+            console.error('[SNAPSHOT] Stack:', error.stack);
+            showError('Erreur lors de la capture d\'écran: ' + error.message);
+        }
+    }
+    
+    // Afficher un message d'erreur
+    function showError(message) {
+        // Créer une notification d'erreur
+        const notification = document.createElement('div');
+        notification.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(239, 68, 68, 0.95);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            z-index: 10000;
+            max-width: 400px;
+            font-size: 14px;
+            animation: slideIn 0.3s ease;
+        `;
+        notification.textContent = message;
+        document.body.appendChild(notification);
+        
+        setTimeout(() => {
+            notification.style.animation = 'slideOut 0.3s ease';
+            setTimeout(() => notification.remove(), 300);
+        }, 5000);
+    }
+    
+    // Afficher un message de succès
+    function showSuccess(message) {
+        const notification = document.createElement('div');
+        notification.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 204, 106, 0.95);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            z-index: 10000;
+            max-width: 400px;
+            font-size: 14px;
+            animation: slideIn 0.3s ease;
+        `;
+        notification.textContent = message;
+        document.body.appendChild(notification);
+        
+        setTimeout(() => {
+            notification.style.animation = 'slideOut 0.3s ease';
+            setTimeout(() => notification.remove(), 300);
+        }, 3000);
+    }
+    
+    // Arrêter toutes les caméras lors de la fermeture de la page
+    window.addEventListener('beforeunload', () => {
+        Object.keys(activeStreams).forEach(cameraId => {
+            stopUSBCamera(cameraId);
+            stopYOLOAnalysis(cameraId);
+        });
+    });
+    
+    // ============================================================================
+    // INITIALISATION DES BOUTONS YOLO
+    // ============================================================================
+    
+    // Attacher les event listeners aux boutons YOLO
+    function initYOLOButtons() {
+        console.log('[YOLO] ===== initYOLOButtons appelé =====');
+        
+        // Trouver tous les boutons YOLO
+        const yoloButtons = document.querySelectorAll('.yolo-control-btn');
+        console.log(`[YOLO] ${yoloButtons.length} bouton(s) YOLO trouvé(s) dans le DOM`);
+        
+        if (yoloButtons.length === 0) {
+            console.warn('[YOLO] ⚠️ Aucun bouton YOLO trouvé! Vérifiez que les caméras USB sont affichées.');
+            return;
+        }
+        
+        yoloButtons.forEach((button, index) => {
+            const cameraId = button.getAttribute('data-camera-id');
+            if (!cameraId) {
+                console.error(`[YOLO] ⚠️ Bouton ${index} sans data-camera-id`);
+                return;
+            }
+            
+            const camId = parseInt(cameraId);
+            console.log(`[YOLO] Configuration du bouton ${index + 1} pour caméra ${camId}`);
+            console.log(`[YOLO] Bouton élément:`, button);
+            
+            // Ne pas cloner si le bouton a déjà un listener (éviter les boucles)
+            if (button.hasAttribute('data-yolo-initialized')) {
+                console.log(`[YOLO] Bouton ${camId} déjà initialisé, skip`);
+                return;
+            }
+            
+            // Marquer comme initialisé AVANT de cloner
+            button.setAttribute('data-yolo-initialized', 'true');
+            
+            // Ajouter le listener directement sur le bouton existant
+            const clickHandler = function(e) {
+                console.log(`[YOLO] ✅✅✅ Clic détecté sur bouton YOLO caméra ${camId} ✅✅✅`);
+                console.log(`[YOLO] Event:`, e);
+                e.stopPropagation();
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                console.log(`[YOLO] Appel de toggleYOLO(${camId})...`);
+                toggleYOLO(camId, e);
+                console.log(`[YOLO] toggleYOLO appelé`);
+                return false;
+            };
+            
+            // Ajouter en capture phase (AVANT les autres handlers) - PRIORITÉ MAXIMALE
+            button.addEventListener('click', clickHandler, {capture: true, once: false, passive: false});
+            
+            // Aussi en bubble phase pour être sûr
+            button.addEventListener('click', function(e) {
+                console.log(`[YOLO] Clic en bubble phase pour caméra ${camId}`);
+                e.stopPropagation();
+                e.preventDefault();
+                e.stopImmediatePropagation();
+            }, false);
+            
+            // Empêcher le clic sur le parent (camera-card) ET déclencher YOLO
+            const cameraCard = button.closest('.camera-card');
+            if (cameraCard) {
+                console.log(`[YOLO] Camera card trouvée pour ${camId}, ajout de protection...`);
+                
+                // Supprimer l'ancien onclick du parent si possible
+                if (cameraCard.onclick) {
+                    const oldOnclick = cameraCard.onclick;
+                    cameraCard.onclick = null;
+                    console.log(`[YOLO] Ancien onclick du parent supprimé`);
+                }
+                
+                cameraCard.addEventListener('click', function(e) {
+                    // Si le clic vient d'un bouton YOLO, empêcher l'action par défaut ET déclencher YOLO
+                    const yoloBtn = e.target.closest('.yolo-control-btn');
+                    if (yoloBtn) {
+                        console.log(`[YOLO] ✅✅✅ Clic sur YOLO détecté dans camera-card, déclenchement YOLO... ✅✅✅`);
+                        e.stopPropagation();
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+                        
+                        // Récupérer l'ID de la caméra depuis le bouton
+                        const btnCameraId = parseInt(yoloBtn.getAttribute('data-camera-id'));
+                        console.log(`[YOLO] ID caméra récupéré: ${btnCameraId}`);
+                        
+                        // Déclencher YOLO directement
+                        setTimeout(() => {
+                            console.log(`[YOLO] Appel de toggleYOLO(${btnCameraId}) depuis camera-card...`);
+                            toggleYOLO(btnCameraId, e);
+                        }, 10);
+                        
+                        return false;
+                    }
+                }, true); // Capture phase pour intercepter AVANT
+            }
+            
+            console.log(`[YOLO] ✅ Event listeners attachés pour caméra ${camId}`);
+            
+            // TEST DIRECT : Simuler un clic pour vérifier que ça fonctionne
+            console.log(`[YOLO] Test: Vérification du bouton ${camId}...`);
+            console.log(`[YOLO] Bouton visible:`, button.offsetParent !== null);
+            console.log(`[YOLO] Bouton cliquable:`, button.style.pointerEvents !== 'none');
+            console.log(`[YOLO] Bouton z-index:`, window.getComputedStyle(button).zIndex);
+        });
+        
+        console.log('[YOLO] ✅✅✅ Initialisation des boutons YOLO terminée ✅✅✅');
+        console.log('[YOLO] 💡 Pour tester manuellement, tapez dans la console:');
+        console.log('[YOLO]    toggleYOLO(8)');
+    }
+    
+    // Initialiser au chargement de la page
+    function initYOLOOnLoad() {
+        console.log('[YOLO] ===== INITIALISATION YOLO =====');
+        console.log('[YOLO] DOM chargé, initialisation des boutons YOLO...');
+        
+        // Essayer plusieurs fois si nécessaire
+        let attempts = 0;
+        const tryInit = () => {
+            attempts++;
+            console.log(`[YOLO] Tentative ${attempts} d'initialisation...`);
+            initYOLOButtons();
+            
+            // Vérifier si les boutons ont bien été initialisés
+            const buttons = document.querySelectorAll('.yolo-control-btn');
+            if (buttons.length > 0 && attempts < 5) {
+                setTimeout(tryInit, 500);
+            }
+        };
+        
+        setTimeout(tryInit, 100);
+    }
+    
+    // Essayer plusieurs méthodes d'initialisation
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initYOLOOnLoad);
+    } else {
+        // DOM déjà chargé
+        initYOLOOnLoad();
+    }
+    
+    // Aussi au chargement complet de la page
+    window.addEventListener('load', function() {
+        console.log('[YOLO] Page complètement chargée, réinitialisation...');
+        setTimeout(initYOLOButtons, 1000);
+    });
+    
+    // Réinitialiser après chaque changement dynamique (mais éviter les boucles infinies)
+    let initInProgress = false;
+    const observer = new MutationObserver(function(mutations) {
+        if (initInProgress) return; // Éviter les boucles
+        
+        mutations.forEach(function(mutation) {
+            // Ignorer les changements causés par notre propre initialisation
+            let shouldInit = false;
+            mutation.addedNodes.forEach(function(node) {
+                if (node.nodeType === 1 && !node.classList.contains('yolo-control-btn')) {
+                    shouldInit = true;
+                }
+            });
+            
+            if (shouldInit) {
+                initInProgress = true;
+                setTimeout(() => {
+                    initYOLOButtons();
+                    initInProgress = false;
+                }, 500);
+            }
+        });
+    });
+    
+    observer.observe(document.body, {
+        childList: true,
+        subtree: true
+    });
+    
+    // ============================================================================
+    // INTÉGRATION YOLO - DÉTECTION TEMPS RÉEL
+    // ============================================================================
+    
+    const yoloAnalysisActive = {};
+    const yoloIntervals = {};
+    const detectionCanvases = {};
+    
+    // Démarrer l'analyse YOLO pour une caméra
+    async function startYOLOAnalysis(cameraId) {
+        console.log(`[YOLO] startYOLOAnalysis appelé pour caméra ${cameraId}`);
+        
+        const videoElement = document.getElementById(`camera-video-${cameraId}`);
+        console.log(`[YOLO] Élément vidéo:`, {
+            exists: !!videoElement,
+            hasStream: !!(videoElement && videoElement.srcObject)
+        });
+        
+        if (!videoElement || !videoElement.srcObject) {
+            console.error(`[YOLO] Erreur: Caméra non démarrée pour ${cameraId}`);
+            showError('Démarrez la caméra d\'abord');
+            return;
+        }
+        
+        if (yoloAnalysisActive[cameraId]) {
+            console.warn(`[YOLO] Analyse déjà active pour ${cameraId}`);
+            showError('Analyse YOLO déjà active');
+            return;
+        }
+        
+        console.log(`[YOLO] Activation de l'analyse pour ${cameraId}`);
+        yoloAnalysisActive[cameraId] = true;
+        
+        // Créer un canvas overlay pour les détections
+        const videoContainer = videoElement.parentElement;
+        console.log(`[YOLO] Container vidéo:`, videoContainer);
+        
+        let canvas = detectionCanvases[cameraId];
+        
+        if (!canvas) {
+            console.log(`[YOLO] Création du canvas pour caméra ${cameraId}`);
+            canvas = document.createElement('canvas');
+            canvas.id = `yolo-canvas-${cameraId}`;
+            canvas.style.cssText = `
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                z-index: 15;
+                pointer-events: none;
+                background: transparent;
+            `;
+            videoContainer.appendChild(canvas);
+            detectionCanvases[cameraId] = canvas;
+            console.log(`[YOLO] Canvas créé et ajouté au DOM`);
+        } else {
+            console.log(`[YOLO] Canvas existant trouvé pour caméra ${cameraId}`);
+        }
+        
+        // Ajuster la taille du canvas
+        const resizeCanvas = () => {
+            const rect = videoElement.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+            console.log(`[YOLO] Canvas redimensionné: ${canvas.width}x${canvas.height}`);
+        };
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        
+        console.log(`[YOLO] Canvas configuré:`, {
+            width: canvas.width,
+            height: canvas.height,
+            style: canvas.style.cssText
+        });
+        
+        // OPTIMISATION : Éviter les requêtes simultanées
+        let isAnalyzing = false;
+        
+        // Fonction d'analyse périodique
+        const analyzeFrame = async () => {
+            if (!yoloAnalysisActive[cameraId] || !videoElement.srcObject) {
+                return;
+            }
+            
+            // OPTIMISATION : Éviter les requêtes simultanées
+            if (isAnalyzing) {
+                console.log(`[YOLO] Analyse déjà en cours pour caméra ${cameraId}, skip...`);
+                return;
+            }
+            
+            isAnalyzing = true;
+            
+            try {
+                console.log(`[YOLO] Analyse frame pour caméra ${cameraId}`);
+                
+                // Vérifier que la vidéo est prête
+                if (videoElement.videoWidth === 0 || videoElement.videoHeight === 0) {
+                    console.warn(`[YOLO] Vidéo pas encore prête (${videoElement.videoWidth}x${videoElement.videoHeight})`);
+                    isAnalyzing = false;
+                    return;
+                }
+                
+                // Capturer le frame actuel
+                const canvas = document.createElement('canvas');
+                canvas.width = videoElement.videoWidth;
+                canvas.height = videoElement.videoHeight;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(videoElement, 0, 0);
+                
+                console.log(`[YOLO] Frame capturé: ${canvas.width}x${canvas.height}`);
+                
+                // Convertir en base64
+                const imageData = canvas.toDataURL('image/jpeg', 0.8);
+                console.log(`[YOLO] Image encodée, taille: ${imageData.length} caractères`);
+                
+                // Envoyer à l'API YOLO
+                console.log(`[YOLO] Envoi à l'API...`);
+                const csrfToken = getCookie('csrftoken');
+                console.log(`[YOLO] CSRF token:`, csrfToken ? 'présent' : 'manquant');
+                
+                // Extraire seulement la partie base64 (sans le préfixe data:image/jpeg;base64,)
+                const base64Data = imageData.includes(',') ? imageData.split(',')[1] : imageData;
+                console.log(`[YOLO] Base64 extrait, taille: ${base64Data.length} caractères`);
+                
+                const requestBody = {
+                    image_data: base64Data,
+                    camera_id: cameraId,
+                    min_confidence: 0.5
+                };
+                console.log(`[YOLO] Body de la requête:`, {
+                    has_image_data: !!requestBody.image_data,
+                    image_data_length: requestBody.image_data ? requestBody.image_data.length : 0,
+                    camera_id: requestBody.camera_id,
+                    min_confidence: requestBody.min_confidence
+                });
+                
+                const startTime = Date.now();
+                
+                // OPTIMISATION : Ajouter un timeout pour éviter les blocages
+                // Augmenté à 30 secondes car YOLO + création d'incidents peut prendre du temps
+                const timeoutMs = 30000; // 30 secondes max
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => {
+                    controller.abort();
+                    console.error(`[YOLO] ⏱️ Timeout après ${timeoutMs}ms - requête annulée`);
+                }, timeoutMs);
+                
+                let response;
+                try {
+                    response = await fetch('/api/yolo/analyze/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': csrfToken || ''
+                        },
+                        body: JSON.stringify(requestBody),
+                        signal: controller.signal
+                    });
+                    clearTimeout(timeoutId);
+                } catch (fetchError) {
+                    clearTimeout(timeoutId);
+                    if (fetchError.name === 'AbortError') {
+                        console.error(`[YOLO] ❌ Requête annulée (timeout ${timeoutMs}ms)`);
+                        throw new Error(`Timeout: La requête a pris plus de ${timeoutMs}ms`);
+                    } else {
+                        console.error(`[YOLO] ❌ Erreur fetch:`, fetchError);
+                        throw fetchError;
+                    }
+                }
+                
+                const responseTime = Date.now() - startTime;
+                console.log(`[YOLO] ✅ Réponse API reçue en ${responseTime}ms:`, response.status, response.statusText);
+                
+                if (!response.ok) {
+                    let errorText = '';
+                    try {
+                        const errorData = await response.json();
+                        errorText = errorData.error || errorData.message || 'Erreur inconnue';
+                    } catch (e) {
+                        errorText = await response.text();
+                    }
+                    console.error(`[YOLO] Erreur API (${response.status}):`, errorText);
+                    
+                    // Afficher un message d'erreur spécifique
+                    if (response.status === 503) {
+                        showError('YOLO non disponible. Vérifiez que ultralytics est installé.');
+                    } else {
+                        showError(`Erreur YOLO: ${errorText}`);
+                    }
+                    
+                    throw new Error(`Erreur API YOLO: ${response.status} - ${errorText}`);
+                }
+                
+                const responseText = await response.text();
+                console.log(`[YOLO] Réponse brute (${responseText.length} caractères):`, responseText.substring(0, 200));
+                
+                let data;
+                try {
+                    data = JSON.parse(responseText);
+                } catch (parseError) {
+                    console.error(`[YOLO] ❌ ERREUR parsing JSON:`, parseError);
+                    console.error(`[YOLO] Réponse complète:`, responseText);
+                    isAnalyzing = false;
+                    return;
+                }
+                
+                console.log(`[YOLO] Données reçues complètes:`, data);
+                console.log(`[YOLO] Résumé:`, {
+                    success: data.success,
+                    count: data.count || 0,
+                    detections: data.detections ? data.detections.length : 0,
+                    camera_id: data.camera_id,
+                    camera_name: data.camera_name
+                });
+                
+                // Dessiner les détections
+                if (data.success && data.detections && data.detections.length > 0) {
+                    console.log(`[YOLO] ${data.detections.length} détection(s) trouvée(s)`);
+                    console.log(`[YOLO] Première détection:`, data.detections[0]);
+                    drawDetections(cameraId, data.detections, videoElement, detectionCanvases[cameraId]);
+                } else {
+                    console.log(`[YOLO] Aucune détection (success: ${data.success}, detections: ${data.detections ? data.detections.length : 'null'})`);
+                    // Effacer le canvas si pas de détections
+                    const ctx = detectionCanvases[cameraId].getContext('2d');
+                    ctx.clearRect(0, 0, detectionCanvases[cameraId].width, detectionCanvases[cameraId].height);
+                }
+                
+            } catch (error) {
+                console.error(`[YOLO] ❌ ERREUR analyse:`, error);
+                console.error(`[YOLO] Type d'erreur:`, error.name);
+                console.error(`[YOLO] Message:`, error.message);
+                console.error(`[YOLO] Stack:`, error.stack);
+                // Ne pas arrêter l'analyse en cas d'erreur ponctuelle
+                // Mais réinitialiser le flag pour permettre la prochaine tentative
+            } finally {
+                // TOUJOURS réinitialiser le flag, même en cas d'erreur
+                isAnalyzing = false;
+                console.log(`[YOLO] Flag isAnalyzing réinitialisé pour caméra ${cameraId}`);
+            }
+        };
+        
+        // OPTIMISATION : Démarrer l'analyse toutes les 3 secondes (pour éviter la surcharge)
+        console.log(`[YOLO] Démarrage de l'interval pour caméra ${cameraId}`);
+        yoloIntervals[cameraId] = setInterval(analyzeFrame, 3000); // Augmenté à 3 secondes
+        console.log(`[YOLO] Première analyse immédiate...`);
+        analyzeFrame(); // Première analyse immédiate
+        
+        // Mettre à jour le bouton
+        const yoloBtn = document.getElementById(`yolo-btn-${cameraId}`);
+        const yoloBtnText = document.getElementById(`yolo-btn-text-${cameraId}`);
+        if (yoloBtn) {
+            yoloBtn.classList.add('active');
+            yoloBtn.style.background = 'rgba(239, 68, 68, 0.15)';
+            yoloBtn.style.borderColor = '#ef4444';
+            yoloBtn.title = '⏹️ Arrêter YOLO';
+            if (yoloBtnText) {
+                yoloBtnText.textContent = 'STOP';
+                yoloBtnText.style.display = 'block';
+                yoloBtnText.style.color = '#ef4444';
+            }
+            console.log(`[YOLO] Bouton mis à jour pour ${cameraId}`);
+        } else {
+            console.error(`[YOLO] Bouton non trouvé: yolo-btn-${cameraId}`);
+        }
+        
+        showSuccess('Analyse YOLO démarrée');
+        console.log(`[YOLO] ✅ Analyse YOLO démarrée avec succès pour caméra ${cameraId}`);
+    }
+    
+    // Arrêter l'analyse YOLO
+    function stopYOLOAnalysis(cameraId) {
+        yoloAnalysisActive[cameraId] = false;
+        
+        if (yoloIntervals[cameraId]) {
+            clearInterval(yoloIntervals[cameraId]);
+            delete yoloIntervals[cameraId];
+        }
+        
+        // Effacer le canvas
+        const canvas = detectionCanvases[cameraId];
+        if (canvas) {
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+        
+        // Mettre à jour le bouton
+        const yoloBtn = document.getElementById(`yolo-btn-${cameraId}`);
+        const yoloBtnText = document.getElementById(`yolo-btn-text-${cameraId}`);
+        if (yoloBtn) {
+            yoloBtn.classList.remove('active');
+            yoloBtn.style.background = 'rgba(0, 204, 106, 0.15)';
+            yoloBtn.style.borderColor = 'var(--primary)';
+            yoloBtn.title = '🤖 Activer YOLO';
+            if (yoloBtnText) {
+                yoloBtnText.textContent = 'YOLO';
+                yoloBtnText.style.color = 'var(--primary)';
+            }
+            console.log(`[YOLO] Bouton réinitialisé pour ${cameraId}`);
+        }
+    }
+    
+    // Dessiner les détections sur le canvas
+    function drawDetections(cameraId, detections, videoElement, canvas) {
+        console.log(`[YOLO] ===== drawDetections DÉBUT =====`);
+        console.log(`[YOLO] Paramètres:`, {
+            cameraId,
+            detectionsCount: detections ? detections.length : 0,
+            videoSize: `${videoElement.videoWidth}x${videoElement.videoHeight}`,
+            canvasSize: `${canvas.width}x${canvas.height}`,
+            canvasExists: !!canvas,
+            canvasInDOM: canvas && document.body.contains(canvas)
+        });
+        
+        if (!canvas) {
+            console.error(`[YOLO] Canvas non trouvé pour caméra ${cameraId}`);
+            return;
+        }
+        
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+            console.error(`[YOLO] Impossible d'obtenir le contexte 2D`);
+            return;
+        }
+        
+        // Effacer le canvas
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        console.log(`[YOLO] Canvas effacé`);
+        
+        if (!detections || detections.length === 0) {
+            console.log(`[YOLO] Aucune détection à dessiner`);
+            return;
+        }
+        
+        // Vérifier que la vidéo a des dimensions valides
+        if (videoElement.videoWidth === 0 || videoElement.videoHeight === 0) {
+            console.warn(`[YOLO] Dimensions vidéo invalides: ${videoElement.videoWidth}x${videoElement.videoHeight}`);
+            return;
+        }
+        
+        // CORRECTION : Utiliser les dimensions réelles du canvas, pas celles de la vidéo
+        // Le canvas doit avoir la même taille que l'élément vidéo affiché
+        const videoRect = videoElement.getBoundingClientRect();
+        const canvasRect = canvas.getBoundingClientRect();
+        
+        // Ajuster le canvas aux dimensions réelles de la vidéo affichée
+        if (canvas.width !== videoRect.width || canvas.height !== videoRect.height) {
+            canvas.width = videoRect.width;
+            canvas.height = videoRect.height;
+            console.log(`[YOLO] Canvas redimensionné aux dimensions vidéo: ${canvas.width}x${canvas.height}`);
+        }
+        
+        // Calculer le ratio de mise à l'échelle entre la vidéo source et le canvas affiché
+        const scaleX = canvas.width / videoElement.videoWidth;
+        const scaleY = canvas.height / videoElement.videoHeight;
+        
+        console.log(`[YOLO] Échelle calculée:`, { 
+            scaleX, 
+            scaleY,
+            videoWidth: videoElement.videoWidth,
+            videoHeight: videoElement.videoHeight,
+            canvasWidth: canvas.width,
+            canvasHeight: canvas.height
+        });
+        
+        let drawnCount = 0;
+        
+        detections.forEach((detection, index) => {
+            console.log(`[YOLO] --- Détection ${index + 1}/${detections.length} ---`);
+            console.log(`[YOLO] Détection complète:`, JSON.stringify(detection, null, 2));
+            
+            // Vérifier que bbox existe
+            if (!detection.bbox) {
+                console.error(`[YOLO] Détection ${index + 1} sans bbox:`, detection);
+                return;
+            }
+            
+            const bbox = detection.bbox;
+            console.log(`[YOLO] Bbox brute:`, bbox);
+            
+            const x = bbox.x * scaleX;
+            const y = bbox.y * scaleY;
+            const width = bbox.width * scaleX;
+            const height = bbox.height * scaleY;
+            
+            console.log(`[YOLO] Bbox calculée:`, { x, y, width, height });
+            
+            // Vérifier que les coordonnées sont valides
+            if (isNaN(x) || isNaN(y) || isNaN(width) || isNaN(height) || width <= 0 || height <= 0) {
+                console.error(`[YOLO] Coordonnées invalides pour détection ${index + 1}:`, { x, y, width, height });
+                return;
+            }
+            
+            // Couleur selon le type
+            const colors = {
+                'person': '#ef4444',
+                'car': '#3b82f6',
+                'truck': '#f59e0b',
+                'bus': '#8b5cf6',
+                'motorcycle': '#10b981',
+                'bicycle': '#06b6d4',
+                'dog': '#ec4899',
+                'cat': '#f97316',
+                'bag': '#84cc16',
+                'backpack': '#14b8a6',
+                'handbag': '#a855f7',
+                'suitcase': '#06b6d4'
+            };
+            
+            const color = colors[detection.type] || '#ffffff';
+            const confidencePercent = (detection.confidence * 100).toFixed(0);
+            const label = `${detection.type_fr || detection.type} ${confidencePercent}%`;
+            
+            console.log(`[YOLO] Dessin:`, { color, label, x, y, width, height });
+            
+            // Dessiner le rectangle avec contour épais
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 4;
+            ctx.strokeRect(x, y, width, height);
+            
+            // Dessiner le fond du label
+            ctx.font = 'bold 16px Arial';
+            const textMetrics = ctx.measureText(label);
+            const textWidth = textMetrics.width;
+            const textHeight = 24;
+            
+            ctx.fillStyle = color;
+            ctx.fillRect(x, Math.max(0, y - textHeight), textWidth + 12, textHeight);
+            
+            // Dessiner le texte
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(label, x + 6, Math.max(textHeight - 4, y - 4));
+            
+            drawnCount++;
+            console.log(`[YOLO] ✅ Rectangle ${index + 1} dessiné avec succès`);
+        });
+        
+        console.log(`[YOLO] ===== drawDetections FIN =====`);
+        console.log(`[YOLO] Total rectangles dessinés: ${drawnCount}/${detections.length}`);
+        
+        // Forcer le rafraîchissement visuel
+        canvas.style.display = 'block';
+        canvas.style.visibility = 'visible';
+    }
+    
+    // Toggle YOLO analysis
+    function toggleYOLO(cameraId, event) {
+        // Empêcher toute propagation d'événement
+        if (event) {
+            event.stopPropagation();
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+        
+        console.log(`[YOLO] toggleYOLO appelé pour caméra ${cameraId}`);
+        console.log(`[YOLO] État actuel:`, yoloAnalysisActive[cameraId]);
+        
+        if (yoloAnalysisActive[cameraId]) {
+            console.log(`[YOLO] Arrêt de l'analyse pour caméra ${cameraId}`);
+            stopYOLOAnalysis(cameraId);
+        } else {
+            console.log(`[YOLO] Démarrage de l'analyse pour caméra ${cameraId}`);
+            startYOLOAnalysis(cameraId);
+        }
+        
+        // Retourner false pour empêcher toute action par défaut
+        return false;
+    }
+    
+    // Fonction helper pour récupérer le cookie CSRF
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    
+    // ============================================================================
+    // FONCTIONS EXISTANTES (Modal, etc.)
+    // ============================================================================
+    
+    function openFullscreen(cameraName) {
+        document.getElementById('modalTitle').textContent = 'Surveillance - ' + cameraName;
+        document.getElementById('fullscreenModal').classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeFullscreen() {
+        document.getElementById('fullscreenModal').classList.remove('active');
+        document.body.style.overflow = '';
+    }
+
+    // Basculer entre différentes vues de grille
+    let currentGridView = 'grid'; // 'grid', 'list', 'single'
+    
+    function toggleGridView() {
+        console.log('[GRID] Changement de vue de grille');
+        const grid = document.getElementById('videoGrid');
+        const gridBtn = document.getElementById('grid-view-btn');
+        
+        if (!grid) {
+            console.error('[GRID] Élément videoGrid non trouvé');
+            return;
+        }
+        
+        // Basculer entre les vues
+        if (currentGridView === 'grid') {
+            // Vue liste (1 colonne)
+            grid.style.gridTemplateColumns = '1fr';
+            currentGridView = 'list';
+            if (gridBtn) {
+                gridBtn.innerHTML = `
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 8px;">
+                        <line x1="8" y1="6" x2="21" y2="6"></line>
+                        <line x1="8" y1="12" x2="21" y2="12"></line>
+                        <line x1="8" y1="18" x2="21" y2="18"></line>
+                        <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                        <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                        <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                    </svg>
+                    Liste
+                `;
+            }
+            showSuccess('Vue liste activée');
+        } else if (currentGridView === 'list') {
+            // Vue grille (auto-fit)
+            grid.style.gridTemplateColumns = 'repeat(auto-fit, minmax(400px, 1fr))';
+            currentGridView = 'grid';
+            if (gridBtn) {
+                gridBtn.innerHTML = `
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 8px;">
+                        <rect x="3" y="3" width="7" height="7"></rect>
+                        <rect x="14" y="3" width="7" height="7"></rect>
+                        <rect x="14" y="14" width="7" height="7"></rect>
+                        <rect x="3" y="14" width="7" height="7"></rect>
+                    </svg>
+                    Grille
+                `;
+            }
+            showSuccess('Vue grille activée');
+        }
+        
+        console.log(`[GRID] Vue actuelle: ${currentGridView}`);
+    }
+    
+    // Basculer le mode plein écran
+    function toggleFullscreen() {
+        console.log('[FULLSCREEN] Basculement du mode plein écran');
+        const grid = document.getElementById('videoGrid');
+        const fullscreenBtn = document.getElementById('fullscreen-btn');
+        
+        if (!grid) {
+            console.error('[FULLSCREEN] Élément videoGrid non trouvé');
+            return;
+        }
+        
+        // Vérifier si on est déjà en plein écran
+        const isFullscreen = grid.style.position === 'fixed' || grid.classList.contains('fullscreen-mode');
+        
+        if (isFullscreen) {
+            // Sortir du plein écran
+            console.log('[FULLSCREEN] Sortie du mode plein écran');
+            grid.style.position = '';
+            grid.style.top = '';
+            grid.style.left = '';
+            grid.style.width = '';
+            grid.style.height = '';
+            grid.style.zIndex = '';
+            grid.style.backgroundColor = '';
+            grid.style.padding = '';
+            grid.style.overflowY = '';
+            grid.classList.remove('fullscreen-mode');
+            
+            // Supprimer le bouton de sortie flottant s'il existe
+            const exitBtn = document.getElementById('fullscreen-exit-btn');
+            if (exitBtn) {
+                exitBtn.remove();
+            }
+            
+            if (fullscreenBtn) {
+                fullscreenBtn.classList.remove('active');
+                fullscreenBtn.innerHTML = `
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 8px;">
+                        <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"></path>
+                    </svg>
+                    Plein écran
+                `;
+            }
+            
+            // Restaurer le scroll de la page
+            document.body.style.overflow = '';
+            
+            showSuccess('Mode plein écran désactivé');
+            console.log('[FULLSCREEN] Sortie du mode plein écran réussie');
+        } else {
+            // Activer le plein écran
+            console.log('[FULLSCREEN] Activation du mode plein écran');
+            grid.style.position = 'fixed';
+            grid.style.top = '0';
+            grid.style.left = '0';
+            grid.style.width = '100%';
+            grid.style.height = '100vh';
+            grid.style.zIndex = '9999';
+            grid.style.backgroundColor = 'var(--bg-primary)';
+            grid.style.padding = '20px';
+            grid.style.overflowY = 'auto';
+            grid.classList.add('fullscreen-mode');
+            
+            // Créer un bouton de sortie flottant visible
+            let exitBtn = document.getElementById('fullscreen-exit-btn');
+            if (!exitBtn) {
+                exitBtn = document.createElement('button');
+                exitBtn.id = 'fullscreen-exit-btn';
+                exitBtn.innerHTML = `
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 8px;">
+                        <path d="M18 6L6 18M6 6l12 12"></path>
+                    </svg>
+                    Sortir du plein écran
+                `;
+                exitBtn.style.cssText = `
+                    position: fixed;
+                    top: 20px;
+                    right: 20px;
+                    z-index: 10000;
+                    background: linear-gradient(135deg, var(--primary), var(--accent));
+                    color: white;
+                    border: none;
+                    padding: 12px 24px;
+                    border-radius: 12px;
+                    font-weight: 600;
+                    font-size: 14px;
+                    cursor: pointer;
+                    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    transition: all 0.3s ease;
+                `;
+                exitBtn.onmouseover = function() {
+                    this.style.transform = 'scale(1.05)';
+                    this.style.boxShadow = '0 6px 30px rgba(0, 0, 0, 0.4)';
+                };
+                exitBtn.onmouseout = function() {
+                    this.style.transform = 'scale(1)';
+                    this.style.boxShadow = '0 4px 20px rgba(0, 0, 0, 0.3)';
+                };
+                exitBtn.onclick = function(e) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    toggleFullscreen();
+                    return false;
+                };
+                document.body.appendChild(exitBtn);
+                console.log('[FULLSCREEN] Bouton de sortie créé');
+            }
+            
+            if (fullscreenBtn) {
+                fullscreenBtn.classList.add('active');
+                fullscreenBtn.innerHTML = `
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 8px;">
+                        <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"></path>
+                    </svg>
+                    Sortir
+                `;
+            }
+            
+            // Désactiver le scroll de la page
+            document.body.style.overflow = 'hidden';
+            
+            showSuccess('Mode plein écran activé - Appuyez sur Échap ou cliquez sur le bouton de sortie');
+            console.log('[FULLSCREEN] Mode plein écran activé avec succès');
+        }
+    }
+    
+    // Gérer la touche Escape pour sortir du plein écran
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            const grid = document.getElementById('videoGrid');
+            if (grid && (grid.style.position === 'fixed' || grid.classList.contains('fullscreen-mode'))) {
+                console.log('[FULLSCREEN] Touche Escape détectée, sortie du plein écran');
+                toggleFullscreen();
+            }
+        }
+    });
+
+    // Close modal on Escape key
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeFullscreen();
+        }
+    });
+
+    // Close modal on outside click
+    const fullscreenModal = document.getElementById('fullscreenModal');
+    if (fullscreenModal) {
+        fullscreenModal.addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeFullscreen();
+            }
+        });
+    }
+    
+    // ============================================================================
+    // ANIMATIONS CSS POUR LES NOTIFICATIONS
+    // ============================================================================
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        @keyframes slideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+        }
+    `;
+    document.head.appendChild(style);
+    
+    // ============================================================================
+    // INITIALISATION AU CHARGEMENT DE LA PAGE
+    // ============================================================================
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('[DEBUG] Page chargée, vérification des caméras USB...');
+        
+        // Vérifier toutes les caméras USB présentes
+        {% for item in cameras_data %}
+            {% if item.is_usb %}
+            {% with camera=item.camera %}
+            const video{{ camera.id }} = document.getElementById('camera-video-{{ camera.id }}');
+            const placeholder{{ camera.id }} = document.getElementById('placeholder-{{ camera.id }}');
+            const status{{ camera.id }} = document.getElementById('status-{{ camera.id }}');
+            const yoloBtn{{ camera.id }} = document.getElementById('yolo-btn-{{ camera.id }}');
+            
+            console.log('[DEBUG] Caméra USB {{ camera.id }} ({{ camera.name }}):', {
+                video: !!video{{ camera.id }},
+                placeholder: !!placeholder{{ camera.id }},
+                status: !!status{{ camera.id }},
+                yoloBtn: !!yoloBtn{{ camera.id }}
+            });
+            
+            if (yoloBtn{{ camera.id }}) {
+                console.log('[DEBUG] ✅ Icône YOLO trouvée pour caméra {{ camera.id }}');
+            } else {
+                console.error('[DEBUG] ❌ Icône YOLO NON trouvée pour caméra {{ camera.id }}');
+            }
+            {% endwith %}
+            {% endif %}
+        {% endfor %}
+        
+        // Vérifier le chatbot
+        const chatbotToggle = document.getElementById('chatbot-toggle');
+        if (chatbotToggle) {
+            console.log('[DEBUG] ✅ Chatbot toggle trouvé');
+        } else {
+            console.error('[DEBUG] ❌ Chatbot toggle NON trouvé');
+        }
+        
+        console.log('[DEBUG] Initialisation terminée');
+    });
+</script>
+{% endblock %}

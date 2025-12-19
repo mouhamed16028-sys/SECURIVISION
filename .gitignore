@@ -52,3 +52,38 @@ railway.json.template
 .DS_Store
 Thumbs.db
 
+# Modèles de machine learning (trop volumineux)
+*.pt
+*.pth
+*.h5
+*.pkl
+*.onnx
+*.weights
+
+# Fichiers de backup et temporaires
+*.bak
+*.backup
+*.tmp
+*.temp
+*~
+debug_*.jpg
+debug_*.png
+test_*.py
+fix_*.py
+
+# Fichiers de configuration sensibles (contiennent des secrets)
+backend/settings_dev.py
+*.env
+.env.local
+.env.production
+
+# Fichiers de migration temporaires (garder seulement les migrations validées)
+# Les migrations dans les apps sont suivies, mais pas les fichiers de test de migration
+
+# Fichiers de log
+*.log
+logs/
+
+# Fichiers de cache
+.cache/
+*.cache

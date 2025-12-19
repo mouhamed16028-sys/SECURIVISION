@@ -38,20 +38,21 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
-    'django_filters',  # ⬅️ AJOUTE CETTE LIGNE
+    'django_filters',
     'corsheaders',
     'api',
+    'dashboard',
+    'cameras',  # Module zone privée
 ]
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'corsheaders.middleware.CorsMiddleware',
-    'django.middleware.security.SecurityMiddleware',
 ]
 
 ROOT_URLCONF = 'backend.urls'
@@ -81,6 +82,11 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+        # CORRECTION : Options SQLite pour réduire les verrous
+        'OPTIONS': {
+            'timeout': 30,  # Timeout de 30 secondes pour les opérations
+            'check_same_thread': False,  # Permettre l'accès depuis plusieurs threads
+        },
     }
 }
 
@@ -167,3 +173,7 @@ LOGGING = {
         },
     },
 }
+
+# Configuration de la surveillance automatique
+AUTOMATIC_SURVEILLANCE_ENABLED = True
+AUTOMATIC_SURVEILLANCE_CAMERA_INDEX = 0

@@ -1,0 +1,423 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+    /* === ANALYTICS SPECIFIC STYLES === */
+    .analytics-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    .period-selector {
+        display: flex;
+        gap: 10px;
+    }
+
+    .period-btn {
+        padding: 10px 20px;
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        color: var(--text-secondary);
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .period-btn.active {
+        background: linear-gradient(135deg, var(--primary), var(--accent));
+        color: white;
+        border-color: transparent;
+    }
+
+    .export-btn {
+        padding: 10px 24px;
+        background: linear-gradient(135deg, var(--primary), var(--accent));
+        border: none;
+        border-radius: 10px;
+        color: white;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .export-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-md);
+    }
+
+    /* === KPI CARDS === */
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 24px;
+        margin-bottom: 40px;
+    }
+
+    .kpi-card {
+        background: var(--bg-secondary);
+        backdrop-filter: blur(10px);
+        padding: 25px;
+        border-radius: 16px;
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow-md);
+        transition: all 0.4s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .kpi-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 4px;
+        background: linear-gradient(90deg, var(--primary), var(--accent));
+    }
+
+    .kpi-card:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--shadow-lg);
+    }
+
+    .kpi-label {
+        color: var(--text-secondary);
+        font-size: 14px;
+        margin-bottom: 10px;
+    }
+
+    .kpi-value {
+        font-size: 38px;
+        font-weight: 800;
+        background: linear-gradient(135deg, var(--primary), var(--accent));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 8px;
+    }
+
+    .kpi-change {
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .kpi-change.positive { color: var(--primary); }
+    .kpi-change.negative { color: #ef4444; }
+
+    /* === CHART CARDS === */
+    .charts-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+        gap: 24px;
+        margin-bottom: 40px;
+    }
+
+    .chart-card {
+        background: var(--bg-secondary);
+        backdrop-filter: blur(10px);
+        padding: 25px;
+        border-radius: 16px;
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow-md);
+    }
+
+    .chart-card h3 {
+        color: var(--text-primary);
+        font-size: 18px;
+        font-weight: 700;
+        margin-bottom: 20px;
+    }
+
+    .chart-container {
+        position: relative;
+        height: 300px;
+    }
+
+    .data-table {
+        background: var(--bg-secondary);
+        backdrop-filter: blur(10px);
+        border-radius: 16px;
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow-md);
+        padding: 25px;
+        margin-bottom: 30px;
+    }
+
+    .data-table h3 {
+        color: var(--text-primary);
+        font-size: 18px;
+        font-weight: 700;
+        margin-bottom: 20px;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    th {
+        text-align: left;
+        padding: 12px;
+        color: var(--text-secondary);
+        font-size: 13px;
+        font-weight: 600;
+        text-transform: uppercase;
+        border-bottom: 2px solid var(--border-color);
+    }
+
+    td {
+        padding: 12px;
+        border-bottom: 1px solid var(--border-color);
+        color: var(--text-primary);
+    }
+
+    tr:hover {
+        background: rgba(0, 204, 106, 0.05);
+    }
+
+    .status-badge-analytics {
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    
+    .view-btn {
+        background: rgba(0, 204, 106, 0.1);
+        color: var(--primary);
+        border: 1px solid rgba(0, 204, 106, 0.3);
+        padding: 6px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.2s;
+        font-size: 13px;
+    }
+    
+    .view-btn:hover {
+        background: rgba(0, 204, 106, 0.2);
+        transform: translateY(-1px);
+    }
+    
+    @keyframes pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    @keyframes slideIn {
+        from {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+    
+    @keyframes slideOut {
+        from {
+            transform: translateX(0);
+            opacity: 1;
+        }
+        to {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+    }
+    
+    .loading-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+    }
+    
+    .loading-overlay.active {
+        opacity: 1;
+        pointer-events: all;
+    }
+    
+    .loading-spinner {
+        width: 50px;
+        height: 50px;
+        border: 4px solid rgba(255, 255, 255, 0.3);
+        border-top-color: var(--primary);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 1200px) {
+        .charts-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .kpi-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .analytics-header {
+            flex-direction: column;
+        }
+    }
+</style>
+
+<!-- HEADER WITH FILTERS -->
+<div class="content-card" style="margin-bottom: 30px;">
+    <div class="analytics-header">
+        <div>
+            <h2 style="margin-bottom: 10px; color: var(--primary); font-size: 32px; font-weight: 700;">Analytics & Rapports</h2>
+            <p style="color: var(--text-secondary);">Analysez les performances et l'activité de votre système de surveillance</p>
+        </div>
+        <div class="period-selector">
+            <button class="period-btn active" onclick="changePeriod(7)">7 jours</button>
+            <button class="period-btn" onclick="changePeriod(30)">30 jours</button>
+            <button class="period-btn" onclick="changePeriod(90)">3 mois</button>
+            <button class="export-btn" onclick="exportAnalyticsToPDF()" style="display: flex; align-items: center; gap: 8px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                Export PDF
+            </button>
+            <button class="export-btn" onclick="if(window.analyticsManager) window.analyticsManager.loadAllData()" style="margin-left: 10px; background: var(--bg-tertiary); color: var(--primary); border: 1px solid var(--border-color); display: flex; align-items: center; gap: 8px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="23 4 23 10 17 10"></polyline>
+                    <polyline points="1 20 1 14 7 14"></polyline>
+                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                </svg>
+                Actualiser
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- KPI METRICS -->
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-label">Mouvements Détectés</div>
+        <div class="kpi-value" id="kpi-movements">-</div>
+        <div class="kpi-change" id="kpi-movements-change">Chargement...</div>
+    </div>
+    
+    <div class="kpi-card">
+        <div class="kpi-label">Taux de Détection</div>
+        <div class="kpi-value" id="kpi-detection">-</div>
+        <div class="kpi-change" id="kpi-detection-change">Chargement...</div>
+    </div>
+    
+    <div class="kpi-card">
+        <div class="kpi-label">Incidents Aujourd'hui</div>
+        <div class="kpi-value" id="kpi-incidents">-</div>
+        <div class="kpi-change" id="kpi-incidents-change">Chargement...</div>
+    </div>
+    
+    <div class="kpi-card">
+        <div class="kpi-label">Caméras Actives</div>
+        <div class="kpi-value" id="kpi-cameras">-</div>
+        <div class="kpi-change" id="kpi-cameras-change">Chargement...</div>
+    </div>
+</div>
+
+<!-- CHARTS SECTION -->
+<div class="charts-grid">
+    <!-- LINE CHART - ACTIVITY 24H -->
+    <div class="chart-card">
+        <h3>Activité Globale (24 heures)</h3>
+        <div class="chart-container">
+            <canvas id="activityChart"></canvas>
+        </div>
+    </div>
+
+    <!-- BAR CHART - TYPES INCIDENTS -->
+    <div class="chart-card">
+        <h3>Types d'Incidents Détectés</h3>
+        <div class="chart-container">
+            <canvas id="incidentsChart"></canvas>
+        </div>
+    </div>
+
+    <!-- PIE CHART - CAMERAS STATUS -->
+    <div class="chart-card">
+        <h3>Statut des Caméras</h3>
+        <div class="chart-container">
+            <canvas id="camerasChart"></canvas>
+        </div>
+    </div>
+
+    <!-- HEATMAP ACTIVITY - Activité par caméra -->
+    <div class="chart-card">
+        <h3>Activité par Caméra</h3>
+        <div class="chart-container">
+            <canvas id="heatmapChart"></canvas>
+        </div>
+    </div>
+</div>
+
+
+<!-- CHART.JS SCRIPTS -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% load static %}
+<script src="{% static 'dashboard/analytics_manager.js' %}"></script>
+<script>
+    // Le code JavaScript est maintenant géré par analytics_manager.js
+    // Les fonctionnalités sont automatiquement initialisées au chargement
+    
+    // Fonction pour changer la période d'analyse
+    function changePeriod(days) {
+        // Retirer la classe active de tous les boutons
+        document.querySelectorAll('.period-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        
+        // Ajouter la classe active au bouton cliqué
+        event.target.classList.add('active');
+        
+        // Recharger les données pour la nouvelle période
+        if (window.analyticsManager) {
+            window.analyticsManager.loadAllData();
+        } else {
+            console.log(`Changement de période à ${days} jours`);
+            alert(`Période changée à ${days} jours. Les données seront rechargées.`);
+        }
+    }
+    
+    // Fonction pour exporter les analytics en PDF
+    function exportAnalyticsToPDF() {
+        // Cette fonctionnalité nécessiterait une bibliothèque comme jsPDF ou un appel API
+        alert('Export PDF en cours de préparation...\n\nCette fonctionnalité nécessite une connexion au backend pour générer le PDF.');
+        
+        // Alternative: ouvrir la page dans une nouvelle fenêtre pour impression
+        // window.print();
+    }
+</script>
+{% endblock %}
+

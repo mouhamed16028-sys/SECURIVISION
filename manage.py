@@ -6,7 +6,11 @@ import sys
 
 def main():
     """Run administrative tasks."""
-    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'backend.settings')
+    # Use development settings (explicit) to ensure dashboard app & templates are loaded
+    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'backend.settings_dev')
+    # Small debug output to help diagnose settings / import issues when running tests/check
+    if any(cmd in sys.argv for cmd in ('test', 'check', 'runserver')):
+        print('DEBUG: DJANGO_SETTINGS_MODULE=', os.environ.get('DJANGO_SETTINGS_MODULE'))
     try:
         from django.core.management import execute_from_command_line
     except ImportError as exc:
