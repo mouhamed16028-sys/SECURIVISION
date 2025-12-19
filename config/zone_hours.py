@@ -12,7 +12,7 @@ IMPORTANT: Après modification, redémarrez le serveur Django pour que les chang
 # ============================================================================
 # Pendant ces heures, les incidents sont créés si une personne est détectée
 # Format: heure de début, heure de fin (0-23)
-ZONE_PRINCIPALE_HEURE_DEBUT = 9  # Exemple: 20h (20:00)
+ZONE_PRINCIPALE_HEURE_DEBUT = 10 # Exemple: 20h (20:00)
 ZONE_PRINCIPALE_HEURE_FIN = 14   # Exemple: 6h (06:00)
 # → Les incidents sont créés entre 20h et 6h du matin
 

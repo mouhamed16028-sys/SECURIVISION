@@ -28,8 +28,8 @@ class BusinessRules:
     
     def __init__(self):
         # UNIQUEMENT les règles essentielles
-        self.critical_hours_start = getattr(settings, 'CRITICAL_HOURS_START', 22)  # 22h00
-        self.critical_hours_end = getattr(settings, 'CRITICAL_HOURS_END', 6)      # 6h00
+        self.critical_hours_start = getattr(settings, 'CRITICAL_HOURS_START', 9)  # 22h00
+        self.critical_hours_end = getattr(settings, 'CRITICAL_HOURS_END', 14)      # 6h00
         self.min_confidence = getattr(settings, 'INTRUSION_MIN_CONFIDENCE', 0.6)  # 60%
         
         logger.info(f"✅ BusinessRules simplifiées : {self.critical_hours_start}h-{self.critical_hours_end}h = intrusion")
